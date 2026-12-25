@@ -521,7 +521,7 @@
           ? `<div class="snap-list"><div style="opacity:0.65;margin-bottom:2px;">SNAPSHOTS // 保存版 (${item.snapshots.length})</div>${item.snapshots.slice(0, 4).map((sn, idx) => `<div class="snap-row"><span>${sn.ts.slice(0, 16).replace("T", " ")} · ${sn.hash.slice(0, 8)}</span><button type="button" class="util-pill" data-snapr="${idx}">復元</button></div>`).join("")}</div>`
           : ""}
 
-        ${checkItems.length ? `<div class="checklist-box">${checkItems.map(c => `<button type="button" class="chk-row ${c.done ? "is-done" : ""}" data-chkl="${c.i}"><span class="chk-box">${c.done ? "✓" : ""}</span><span>${escapeHtml(c.text)}</span></button>`).join("")}</div>` : ""}
+        ${tasks.length ? `<div class="checklist-box">${tasks.map(c => `<button type="button" class="chk-row ${c.done ? "is-done" : ""}" data-chkl="${c.i}"><span class="chk-box">${c.done ? "✓" : ""}</span><span>${escapeHtml(c.text)}</span></button>`).join("")}</div>` : ""}
 
         ${mediaHtml ? `<div class="media-grid">${mediaHtml}</div>` : ""}
 
