@@ -92,6 +92,7 @@
       const shouldSalvage = !discarded && state.editorDirty;
       window.clearTimeout(state.flipTimer);
       dom.chamberModal.classList.remove("is-open");
+      dom.flipCard.classList.remove("is-settled");
       bedrock.setPaused(false);
       state.activeKey = null;
       state.isNewDraft = false;
@@ -113,7 +114,7 @@
       } else {
         audio.playGachan(0.55);
       }
-      renderAll();
+      if (shouldSalvage || discarded) renderAll();
     }
 
 
@@ -125,7 +126,7 @@
        ========================================================================= */
     const mathFieldCache = new Map();
     function getMathFieldUrl(seedStr, hexColor, w, h) {
-      const cacheKey = `opt28|${seedStr}|${hexColor}|${w}x${h}`;
+      const cacheKey = `opt210|${w}x${h}`;
       if (mathFieldCache.has(cacheKey)) return mathFieldCache.get(cacheKey);
       const dpr = 2;
       const canvas = document.createElement("canvas");
