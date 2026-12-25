@@ -166,6 +166,7 @@
       });
 
       try { const cfg = JSON.parse(localStorage.getItem(GIST_CFG_KEY) || "{}"); dom.gistToken.value = cfg.token || ""; dom.gistId.value = cfg.id || ""; } catch (_) {}
+      dom.gistToken.disabled = false;
       dom.prtsModal.classList.add("is-open");
       audio.playClick();
     }
@@ -240,8 +241,9 @@
 
     dom.btnPrtsMenu.addEventListener("click", openPrtsModal);
     dom.btnQuickSector.addEventListener("click", openPrtsModal);
-    dom.btnClosePrts.addEventListener("click", () => dom.prtsModal.classList.remove("is-open"));
-    dom.prtsModal.addEventListener("click", e => { if (e.target === dom.prtsModal) dom.prtsModal.classList.remove("is-open"); });
+    const closePrtsModal = () => { dom.prtsModal.classList.remove("is-open"); dom.gistToken.disabled = true; };
+    dom.btnClosePrts.addEventListener("click", closePrtsModal);
+    dom.prtsModal.addEventListener("click", e => { if (e.target === dom.prtsModal) closePrtsModal(); });
     dom.btnAudio.addEventListener("click", toggleAudio);
     dom.btnSetAudio.addEventListener("click", toggleAudio);
 

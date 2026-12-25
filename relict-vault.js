@@ -164,7 +164,7 @@ STATE: FIXITY_VERIFIED // ${state.activeSector} // -18.4°C`;
             <span class="cassette-seal-bits">${hexToBinaryPreview(item.crypto.hash || "0", 28)}</span>
           </div>`;
       } else {
-        const excerpt = (item.body || "").replace(/^#+\s*/gm, "").replace(/\s+/g, " ").trim();
+        const excerpt = maskRedacted(item.body || "").replace(/^#+\s*/gm, "").replace(/\s+/g, " ").trim();
         innerBody = excerpt && excerpt !== headline ? `<div class="cassette-excerpt">${escapeHtml(excerpt)}</div>` : "";
       }
 

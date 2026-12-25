@@ -10,10 +10,13 @@
       AP: ["locked tight. don't peek. -ALice", "sealed for polar winter. -a", "keys verified. -ALice"]
     };
 
+    function maskRedacted(str) {
+      return String(str || "").replace(/\|\|[\s\S]*?\|\|/g, m => "█".repeat(Math.max(6, Math.min(12, m.length - 4))));
+    }
+
     function getAliceCryoNote(item) {
-      const h = item.crypto?.hash || "a1b2c3d4e5f6071899aabbcc";
-      const n0 = parseInt(h.slice(0, 4), 16), n1 = parseInt(h.slice(4, 8), 16), n2 = parseInt(h.slice(8, 12), 16);
-      if (n0 % 100 < 35) return null;
+      const h = (item.crypto?.hash && item.crypto.hash.length >= 12) ? item.crypto.hash : (item.id || item.key || "a1b2c3d4e5f6").replace(/[^0-9a-f]/gi, "a").padEnd(16, "7");
+      const n0 = parseInt(h.slice(0, 4), 16) || 17, n1 = parseInt(h.slice(4, 8), 16) || 42, n2 = parseInt(h.slice(8, 12), 16) || 9;
       if (n2 % 11 === 0) return { html: `<del>trash</del> relic. -ALice`, tilt: (-1.6 + (n1 % 30) / 10).toFixed(1) };
       const pool = ALICE_NOTES[item.domain] || ALICE_NOTES.EP;
       return { html: escapeHtml(pool[n1 % pool.length]), tilt: (-1.6 + (n2 % 30) / 10).toFixed(1) };

@@ -202,7 +202,7 @@
         </div>
         <div class="slit-row">
           <span style="font-family:var(--font-mono);color:var(--uv-ink);font-weight:600;">&gt;</span>
-          <input id="searchInput" class="slit-input" type="text" placeholder="表題・本文・タグ・規格コードで検索..." autocomplete="off" />
+          <input id="searchInput" class="slit-input" type="text" placeholder="表題・本文・タグ・規格コードで検索..." autocomplete="off" data-lpignore="true" />
           <button id="btnClearQuery" class="slit-clear" type="button">×</button>
         </div>
       </div>
@@ -249,7 +249,7 @@
       </div>
       <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--prts-sub);">パスフレーズ暗号化 (PBKDF2-SHA256 + AES-256-GCM)</div>
       <div class="seal-row">
-        <input id="sealPassIn" class="seal-input" type="password" placeholder="暗号化パスフレーズ..." />
+        <input id="sealPassIn" class="seal-input secret-mask" type="text" placeholder="暗号化パスフレーズ..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" disabled />
         <button id="btnDoAes" class="prts-btn prts-btn--dark" type="button">暗号化封印</button>
       </div>
       <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--prts-sub);margin-top:4px;">時限封印 (TIME-LOCK)</div>
@@ -291,8 +291,8 @@
 
       <div style="border-top:1px solid var(--line-hud);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
         <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;color:var(--prts-sub);">PRIVATE GIST SYNC (relict-vault.json)</div>
-        <input id="gistToken" class="seal-input" type="password" placeholder="GitHub Personal Access Token (gist)" />
-        <input id="gistId" class="seal-input" type="text" placeholder="Gist ID" />
+        <input id="gistToken" class="seal-input secret-mask" type="text" placeholder="GitHub Personal Access Token (gist)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" disabled />
+        <input id="gistId" class="seal-input" type="text" placeholder="Gist ID" autocomplete="off" data-lpignore="true" />
         <div class="btn-group">
           <button id="btnGistPush" class="prts-btn prts-btn--dark" type="button">Gist へ送信</button>
           <button id="btnGistPull" class="prts-btn" type="button">Gist から取得</button>

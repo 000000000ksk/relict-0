@@ -237,7 +237,7 @@
             <span>${item.sector} // BAY ${item.bay}</span>
           </div>
           <div class="wille-plate-title">${escapeHtml(headline)}</div>
-          <div class="wille-plate-excerpt">${isLocked ? "[SEALED ARCHIVAL PAYLOAD — FLIP TO SIDE B TO UNLOCK]" : escapeHtml((item.body || "").slice(0, 260))}</div>
+          <div class="wille-plate-excerpt">${isLocked ? "[SEALED ARCHIVAL PAYLOAD — FLIP TO SIDE B TO UNLOCK]" : escapeHtml(maskRedacted(item.body || "").slice(0, 260))}</div>
           <div class="lt-tag-line" style="margin-top:4px;">
             ${(item.tags || []).map(t => `<span class="lt-tag-chip">#${escapeHtml(t)}</span>`).join("")}
           </div>
@@ -340,7 +340,7 @@
               ${escapeHtml(item.body.slice(0, 108))}...
             </div>
             <div class="seal-row">
-              <input id="apPassIn" class="seal-input" type="password" placeholder="パスフレーズ (ヒント: ice)" />
+              <input id="apPassIn" class="seal-input secret-mask" type="text" placeholder="パスフレーズ (ヒント: ice)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" />
               <button id="btnApDec" class="prts-btn prts-btn--dark" type="button">復号する</button>
             </div>
             <div id="apMsg" style="font-family:var(--font-mono);font-size:9.5px;color:var(--prts-sub);">PBKDF2WithHmacSHA256 / AES-256-GCM</div>
@@ -402,7 +402,7 @@
           <div class="${isSt ? "media-card--sticker" : "media-card--archive"}" ${isSt ? `style="transform:rotate(${m.angle}deg);"` : ""}>
             ${isSt ? '<span class="sticker-tape"></span>' : ""}
             <div class="media-img-box" data-zoom="${idx}"><img src="${src}" alt="添付画像" /></div>
-            <input type="text" class="media-cap" data-mcap="${idx}" value="${escapeAttr(m.caption || "")}" placeholder="キャプション..." />
+            <input type="text" class="media-cap" data-mcap="${idx}" value="${escapeAttr(m.caption || "")}" placeholder="キャプション..." autocomplete="off" data-lpignore="true" />
             <div class="media-ctrl">
               <div style="display:flex;gap:4px;">
                 <button type="button" class="mini-act ${!isSt ? "is-active" : ""}" data-mm="${idx}:archive">ARCHIVE</button>
@@ -430,7 +430,7 @@
 
       dom.sideBInner.innerHTML = `
         <div class="folio-title-wrap">
-          <input id="ltTitle" class="folio-title" type="text" value="${escapeAttr(item.title)}" placeholder="表題（空欄時は本文1行目を自動採用）" />
+          <input id="ltTitle" class="folio-title" type="text" value="${escapeAttr(item.title)}" placeholder="表題（空欄時は本文1行目を自動採用）" autocomplete="off" data-lpignore="true" />
         </div>
 
         <!-- 2nd Row: Single Compact Meta Line + META / TOOLS Drawer Toggle -->
@@ -453,7 +453,7 @@
           <div class="lt-tag-rail">
             <div class="lt-tag-line">
               ${state.tagInputOpen
-                ? `<input id="ltTagInline" class="lt-tag-inline-in" type="text" placeholder="tag + Enter" />`
+                ? `<input id="ltTagInline" class="lt-tag-inline-in" type="text" placeholder="tag + Enter" autocomplete="off" data-lpignore="true" />`
                 : `<button id="btnOpenTagIn" class="lt-tag-trigger" type="button">+ TAG</button>`}
             </div>
             ${suggestTags.length ? `<div class="lt-suggest-line"><span style="font-family:var(--font-mono);font-size:8.5px;color:var(--prts-dim);letter-spacing:0.1em;">RECENT:</span>${suggestTags.map(t => `<button type="button" class="lt-suggest-btn" data-addt="${escapeAttr(t)}">+#${escapeHtml(t)}</button>`).join("")}</div>` : ""}
@@ -474,8 +474,8 @@
         </div>
 
         <div id="findBar" class="find-bar ${state.findOpen ? "is-open" : ""}">
-          <input id="findQueryIn" class="find-in" type="text" placeholder="本文内を検索..." />
-          <input id="findReplaceIn" class="find-in" type="text" placeholder="置換後..." />
+          <input id="findQueryIn" class="find-in" type="text" placeholder="本文内を検索..." autocomplete="off" data-lpignore="true" />
+          <input id="findReplaceIn" class="find-in" type="text" placeholder="置換後..." autocomplete="off" data-lpignore="true" />
           <button type="button" id="btnDoReplaceOne" class="util-pill">置換</button>
           <button type="button" id="btnDoReplaceAll" class="util-pill is-on">全置換</button>
         </div>
@@ -491,7 +491,7 @@
           <span class="plate-clamp plate-clamp--br" aria-hidden="true">+</span>
 
           <div class="bed-telemetry">
-            <span>MICROFICHE FOLIO // ${item.sector}:${item.bay}</span>
+            <span>FOLIO // ${item.sector}:${item.bay}</span>
             <span id="bedFixity"><strong>SHA #${hash5}</strong> · SYNCED</span>
           </div>
 
@@ -521,7 +521,7 @@
           ? `<div class="snap-list"><div style="opacity:0.65;margin-bottom:2px;">SNAPSHOTS // 保存版 (${item.snapshots.length})</div>${item.snapshots.slice(0, 4).map((sn, idx) => `<div class="snap-row"><span>${sn.ts.slice(0, 16).replace("T", " ")} · ${sn.hash.slice(0, 8)}</span><button type="button" class="util-pill" data-snapr="${idx}">復元</button></div>`).join("")}</div>`
           : ""}
 
-        ${tasks.length ? `<div class="checklist-box">${tasks.map(c => `<button type="button" class="chk-row ${c.done ? "is-done" : ""}" data-chkl="${c.i}"><span class="chk-box">${c.done ? "✓" : ""}</span><span>${escapeHtml(c.text)}</span></button>`).join("")}</div>` : ""}
+        ${(state.previewMode && tasks.length) ? `<div class="checklist-box">${tasks.map(c => `<button type="button" class="chk-row ${c.done ? "is-done" : ""}" data-chkl="${c.i}"><span class="chk-box">${c.done ? "✓" : ""}</span><span>${escapeHtml(maskRedacted(c.text))}</span></button>`).join("")}</div>` : ""}
 
         ${mediaHtml ? `<div class="media-grid">${mediaHtml}</div>` : ""}
 
@@ -875,8 +875,8 @@
       }));
     }
 
-    function openSealSheet() { dom.sealPassIn.value = ""; dom.sheetBackdrop.classList.add("is-open"); dom.sheetSeal.classList.add("is-open"); }
-    function closeSealSheet() { dom.sheetBackdrop.classList.remove("is-open"); dom.sheetSeal.classList.remove("is-open"); }
+    function openSealSheet() { dom.sealPassIn.disabled = false; dom.sealPassIn.value = ""; dom.sheetBackdrop.classList.add("is-open"); dom.sheetSeal.classList.add("is-open"); }
+    function closeSealSheet() { dom.sealPassIn.disabled = true; dom.sheetBackdrop.classList.remove("is-open"); dom.sheetSeal.classList.remove("is-open"); }
 
     function attachImageFile(item, file) {
       const r = new FileReader();
