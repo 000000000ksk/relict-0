@@ -71,6 +71,10 @@
           <strong>ALice</strong>
           <span class="hide-sm">// 62bpm</span>
         </span>
+        <button id="btnBatchSelect" class="hud-icon-btn" type="button" title="一括選択・削除モード">
+          <svg class="ico" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11"/><path d="M5.2 8.2l2 2 3.8-4"/></svg>
+          <span>選択</span>
+        </button>
         <button id="btnAudio" class="hud-icon-btn" type="button" title="音響切替">
           <svg class="ico" viewBox="0 0 16 16"><path d="M3 6h3l4-3v10l-4-3H3z"/><path id="audioWave" d="M12.5 5.5a3.5 3.5 0 0 1 0 5" opacity="0.25"/></svg>
           <span class="hide-sm">AUDIO</span>
@@ -96,6 +100,16 @@
       <section id="paneBay" class="view-pane bay-pane" aria-label="50区画2D保管庫">
         <div id="bayMatrix" class="bay-matrix"></div>
       </section>
+
+      <!-- Batch Select Action Bar -->
+      <div id="batchBar" class="batch-bar" role="region" aria-label="一括操作バー" hidden>
+        <span id="batchCount" class="batch-count">0 件選択</span>
+        <div class="batch-acts">
+          <button type="button" id="btnBatchAll" class="batch-btn">全選択</button>
+          <button type="button" id="btnBatchCancel" class="batch-btn">終了</button>
+          <button type="button" id="btnBatchDelete" class="batch-btn batch-btn--danger" disabled>一括削除</button>
+        </div>
+      </div>
 
       <!-- Zero-Result State -->
       <div id="emptyState" class="empty-state">
@@ -375,13 +389,19 @@
   <div id="lightboxModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="拡大画像">
     <div class="lightbox-stage">
       <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-nav--prev" aria-label="前の画像">‹</button>
-      <img id="lightboxImg" class="lightbox-img" src="" alt="拡大標本画像" />
+      <div id="lightboxViewport" class="lightbox-viewport">
+        <img id="lightboxImg" class="lightbox-img" src="" alt="拡大標本画像" draggable="false" />
+      </div>
       <button type="button" id="lightboxNext" class="lightbox-nav lightbox-nav--next" aria-label="次の画像">›</button>
       <div class="lightbox-hud">
         <span id="lightboxCounter">01 / 01</span>
+        <span id="lightboxRes" class="lightbox-res">原画</span>
         <span id="lightboxCaption">OPTICAL PLATE</span>
+        <button type="button" id="lightboxSave" class="lightbox-close-btn" title="原寸ファイルを保存">原画保存</button>
+        <button type="button" id="lightboxCleanBtn" class="lightbox-close-btn" title="ボタンを隠して写真だけ表示">UI隠す</button>
         <button type="button" id="lightboxClose" class="lightbox-close-btn">CLOSE ×</button>
       </div>
+      <div id="lightboxStrip" class="lightbox-strip" hidden></div>
     </div>
   </div>
   <div id="salvageScan" class="salvage-scan" aria-hidden="true">

@@ -371,6 +371,7 @@
           }
         }
         state.vaultMap.clear();
+        if (typeof storage.clearSpecimens === "function") await storage.clearSpecimens();
         const secSet = new Set(["SEC-01"]);
         for (const raw of list) {
           const it = normalizeSpecimen(raw);
@@ -518,7 +519,7 @@
           state.vaultMap.set(it.key, it);
           await storage.saveSpecimen(it);
           for (const m of (it.media || [])) {
-            const exists = await storage.loadMedia(m.id);
+            const exists = typeof storage.hasFullMedia === "function" ? await storage.hasFullMedia(m.id) : Boolean(await storage.loadMedia(m.id));
             if (exists) continue;
             const mRes = await fetch(`https://api.github.com/repos/${repo}/contents/media/${m.id}.txt`, { headers });
             if (!mRes.ok) continue;
@@ -785,21 +786,117 @@
 
     dom.toolPin.addEventListener("click", async () => {
       const item = state.vaultMap.get(state.activeKey); if (!item) return;
-      item.pinned = !item.pinned; state.editorDirty = true; await storage.saveSpecimen(item); audio.playClick(); renderSideB(item);
+      item.pinned = !item.pinned; state.editorDirty = true; await storage.saveSpecimen(item); audio.playClick(); renderSideB(item); renderAll();
     });
-    let delPending = false;
+    let delPending = false, delTimer = null;
     dom.toolDelete.addEventListener("click", async () => {
       const key = state.activeKey; if (!key) return;
       const delSpan = dom.toolDelete.querySelector("span");
+      const drawDel = $("btnDrawDel");
       if (!delPending) {
-        delPending = true; if (delSpan) delSpan.textContent = "CONFIRM?";
-        window.setTimeout(() => { delPending = false; if (delSpan) delSpan.textContent = "DEL"; }, 3000);
+        delPending = true;
+        if (delSpan) delSpan.textContent = "CONFIRM?";
+        if (drawDel) drawDel.textContent = "CONFIRM DEL?";
+        showToast("もう一度 DEL を押すと標本を削除します");
+        window.clearTimeout(delTimer);
+        delTimer = window.setTimeout(() => {
+          delPending = false;
+          if (delSpan) delSpan.textContent = "DEL";
+          if (drawDel) drawDel.textContent = "DEL";
+        }, 3500);
         return;
       }
-      delPending = false; if (delSpan) delSpan.textContent = "DEL";
+      delPending = false;
+      window.clearTimeout(delTimer);
+      if (delSpan) delSpan.textContent = "DEL";
+      if (drawDel) drawDel.textContent = "DEL";
+      const target = state.vaultMap.get(key);
+      for (const m of (target?.media || [])) { await storage.deleteMedia(m.id); }
       state.vaultMap.delete(key); await storage.deleteSpecimen(key); await recalculateChain();
       state.isNewDraft = false; state.editorDirty = false;
-      showToast("標本を削除しました"); storeCassette();
+      renderAll();
+      showToast("標本を削除しました");
+      storeCassette();
+    });
+
+    // Batch Select & Bulk Delete Mode (RACK & 50-BAY)
+    let batchDelConfirm = false, batchDelTimer = null;
+    function resetBatchConfirm() {
+      batchDelConfirm = false;
+      window.clearTimeout(batchDelTimer);
+      const delBtn = $("btnBatchDelete");
+      if (delBtn) {
+        delBtn.classList.remove("is-confirm");
+        const n = state.selectedKeys.size;
+        delBtn.textContent = n ? `一括削除 (${n})` : "一括削除";
+      }
+    }
+    function renderBatchBar() {
+      const bar = $("batchBar"), cnt = $("batchCount"), delBtn = $("btnBatchDelete"), trig = $("btnBatchSelect");
+      if (trig) trig.classList.toggle("is-active", state.batchMode);
+      if (!bar) return;
+      bar.hidden = !state.batchMode;
+      const n = state.selectedKeys.size;
+      if (cnt) cnt.textContent = `${n} 件選択`;
+      if (delBtn) {
+        delBtn.disabled = n === 0;
+        if (!batchDelConfirm) delBtn.textContent = n ? `一括削除 (${n})` : "一括削除";
+      }
+    }
+    function setBatchMode(on) {
+      state.batchMode = Boolean(on);
+      state.selectedKeys.clear();
+      resetBatchConfirm();
+      audio.playClick();
+      renderAll();
+    }
+    function toggleBatchSelect(key) {
+      if (!key) return;
+      if (state.selectedKeys.has(key)) state.selectedKeys.delete(key);
+      else state.selectedKeys.add(key);
+      resetBatchConfirm();
+      audio.playClick();
+      renderAll();
+    }
+    $("btnBatchSelect")?.addEventListener("click", () => setBatchMode(!state.batchMode));
+    $("btnBatchCancel")?.addEventListener("click", () => setBatchMode(false));
+    $("btnBatchAll")?.addEventListener("click", () => {
+      const visible = Array.from(state.vaultMap.values()).filter(it => {
+        if (!matchesFilters(it)) return false;
+        return countFilters() > 0 ? true : it.sector === state.activeSector;
+      });
+      const allSel = visible.length > 0 && visible.every(it => state.selectedKeys.has(it.key));
+      if (allSel) visible.forEach(it => state.selectedKeys.delete(it.key));
+      else visible.forEach(it => state.selectedKeys.add(it.key));
+      resetBatchConfirm();
+      audio.playClick();
+      renderAll();
+    });
+    $("btnBatchDelete")?.addEventListener("click", async () => {
+      const keys = Array.from(state.selectedKeys);
+      if (!keys.length) return;
+      const delBtn = $("btnBatchDelete");
+      if (!batchDelConfirm) {
+        batchDelConfirm = true;
+        if (delBtn) { delBtn.classList.add("is-confirm"); delBtn.textContent = `本当に削除? (${keys.length})`; }
+        showToast(`もう一度押すと ${keys.length} 件の標本を一括削除します`);
+        window.clearTimeout(batchDelTimer);
+        batchDelTimer = window.setTimeout(resetBatchConfirm, 3500);
+        return;
+      }
+      resetBatchConfirm();
+      for (const k of keys) {
+        const it = state.vaultMap.get(k);
+        for (const m of (it?.media || [])) { await storage.deleteMedia(m.id); }
+        state.vaultMap.delete(k);
+        await storage.deleteSpecimen(k);
+      }
+      state.selectedKeys.clear();
+      state.batchMode = false;
+      await recalculateChain();
+      audio.playGachan(0.8);
+      renderAll();
+      showToast(`${keys.length} 件の標本を一括削除しました`);
     });
 
     let expMode = "md";
@@ -904,12 +1001,68 @@
       if (imgs.length && item) { e.preventDefault(); attachImageFiles(item, imgs); }
     });
 
-    // Multi-Photo Lightbox with Next/Prev + Swipe + Keyboard
-    let lbList = [], lbIdx = 0, lbTouchX = null;
-    function renderLightboxFrame() {
+    // Multi-Photo Lightbox with Filmstrip + Swipe + Down-Swipe Close + Double-Tap Zoom + SIDE A Sync
+    let lbList = [], lbIdx = 0;
+    let lbScale = 1, lbPanX = 0, lbPanY = 0;
+    let lbTouchStartX = null, lbTouchStartY = null, lbDragAxis = null, lbLastTapTime = 0, lbPanOriginX = 0, lbPanOriginY = 0;
+
+    function applyLightboxTransform(dragging = false, dragX = 0, dragY = 0) {
+      if (!dom.lightboxImg) return;
+      dom.lightboxImg.classList.toggle("is-dragging", dragging);
+      dom.lightboxImg.classList.toggle("is-zoomed", lbScale > 1.05);
+      const tx = lbScale > 1.05 ? lbPanX : dragX;
+      const ty = lbScale > 1.05 ? lbPanY : dragY;
+      dom.lightboxImg.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${lbScale})`;
+    }
+    function resetLightboxZoom() {
+      lbScale = 1; lbPanX = 0; lbPanY = 0;
+      applyLightboxTransform(false, 0, 0);
+    }
+    function closeLightbox() {
+      resetLightboxZoom();
+      dom.lightboxModal.classList.remove("is-open", "is-clean");
+    }
+    function toggleLightboxClean() {
+      dom.lightboxModal.classList.toggle("is-clean");
+    }
+    function renderLightboxStrip() {
+      const strip = $("lightboxStrip");
+      if (!strip) return;
+      const multi = lbList.length > 1;
+      strip.hidden = !multi;
+      if (!multi) { strip.innerHTML = ""; return; }
+      strip.innerHTML = lbList.map((m, i) => {
+        const s = m.thumb_webp || state.mediaCache.get(m.id) || "";
+        return `<button type="button" class="lightbox-thumb ${i === lbIdx ? "is-selected" : ""}" data-lbthumb="${i}" aria-label="画像 ${i + 1}"><img src="${s}" alt="" /><span class="lightbox-thumb-idx">${String(i + 1).padStart(2, "0")}</span></button>`;
+      }).join("");
+      strip.querySelectorAll("[data-lbthumb]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.lbthumb);
+          if (idx === lbIdx) return;
+          lbIdx = idx;
+          audio.playClick();
+          renderLightboxFrame(true);
+        });
+      });
+    }
+    function renderLightboxFrame(smoothCenter = false) {
       const m = lbList[lbIdx];
       if (!m) return;
-      const src = state.mediaCache.get(m.id) || m.thumb_webp || "";
+      resetLightboxZoom();
+      const fullSrc = state.mediaCache.get(m.id) || "";
+      const isFull = Boolean(fullSrc);
+      const src = fullSrc || m.thumb_webp || "";
+      const resEl = $("lightboxRes");
+      if (resEl) {
+        resEl.classList.toggle("is-thumb", !isFull);
+        resEl.textContent = isFull ? "原画" : "サムネのみ";
+      }
+      dom.lightboxImg.onload = () => {
+        if (resEl && dom.lightboxImg.naturalWidth) {
+          resEl.textContent = `${dom.lightboxImg.naturalWidth}×${dom.lightboxImg.naturalHeight} · ${isFull ? "原画" : "サムネ"}`;
+        }
+      };
       dom.lightboxImg.src = src;
       const c = $("lightboxCounter"), cap = $("lightboxCaption");
       if (c) c.textContent = `${String(lbIdx + 1).padStart(2, "0")} / ${String(lbList.length).padStart(2, "0")}`;
@@ -918,32 +1071,138 @@
       const prevBtn = $("lightboxPrev"), nextBtn = $("lightboxNext");
       if (prevBtn) prevBtn.hidden = !multi;
       if (nextBtn) nextBtn.hidden = !multi;
+      const strip = $("lightboxStrip");
+      if (strip && !strip.hidden) {
+        strip.querySelectorAll("[data-lbthumb]").forEach(b => {
+          const isSel = Number(b.dataset.lbthumb) === lbIdx;
+          b.classList.toggle("is-selected", isSel);
+          if (isSel && typeof b.scrollIntoView === "function") {
+            b.scrollIntoView({ behavior: smoothCenter ? "smooth" : "instant", inline: "center", block: "nearest" });
+          }
+        });
+      }
+      if (typeof state.syncSideAMediaInPlace === "function" && state.activeSide === "A") {
+        state.syncSideAMediaInPlace(lbIdx, true);
+      }
     }
     function openLightbox(mediaArr, startIdx = 0) {
       lbList = Array.isArray(mediaArr) ? mediaArr : [];
       if (!lbList.length) return;
       lbIdx = Math.max(0, Math.min(startIdx, lbList.length - 1));
-      renderLightboxFrame();
+      renderLightboxStrip();
+      renderLightboxFrame(false);
       dom.lightboxModal.classList.add("is-open");
+      requestAnimationFrame(() => {
+        const sel = $("lightboxStrip")?.querySelector(".lightbox-thumb.is-selected");
+        if (sel && typeof sel.scrollIntoView === "function") {
+          sel.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
+        }
+      });
     }
     function stepLightbox(delta) {
       if (lbList.length <= 1) return;
       lbIdx = (lbIdx + delta + lbList.length) % lbList.length;
       audio.playClick();
-      renderLightboxFrame();
+      renderLightboxFrame(true);
     }
     $("lightboxPrev")?.addEventListener("click", e => { e.stopPropagation(); stepLightbox(-1); });
     $("lightboxNext")?.addEventListener("click", e => { e.stopPropagation(); stepLightbox(1); });
-    $("lightboxClose")?.addEventListener("click", e => { e.stopPropagation(); dom.lightboxModal.classList.remove("is-open"); });
-    dom.lightboxModal.addEventListener("click", e => {
-      if (e.target === dom.lightboxModal || e.target === dom.lightboxImg) dom.lightboxModal.classList.remove("is-open");
+    $("lightboxClose")?.addEventListener("click", e => { e.stopPropagation(); closeLightbox(); });
+    $("lightboxCleanBtn")?.addEventListener("click", e => { e.stopPropagation(); toggleLightboxClean(); });
+    $("lightboxSave")?.addEventListener("click", async e => {
+      e.stopPropagation();
+      const m = lbList[lbIdx]; if (!m) return;
+      const du = await storage.loadMediaDataUrl(m.id);
+      const url = du || state.mediaCache.get(m.id) || m.thumb_webp;
+      if (!url) { showToast("保存できる画像データがありません"); return; }
+      const extMatch = String(url).match(/^data:image\/([a-zA-Z0-9+]+);/);
+      const ext = extMatch ? (extMatch[1] === "jpeg" ? "jpg" : extMatch[1]) : "png";
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `RELICT-${m.id}.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      showToast(du ? "原寸画像を保存しました" : "表示画像を保存しました");
     });
-    dom.lightboxModal.addEventListener("touchstart", e => { lbTouchX = e.touches?.[0]?.clientX ?? null; }, { passive: true });
-    dom.lightboxModal.addEventListener("touchend", e => {
-      if (lbTouchX === null) return;
-      const dx = (e.changedTouches?.[0]?.clientX ?? lbTouchX) - lbTouchX;
-      lbTouchX = null;
-      if (Math.abs(dx) > 42) stepLightbox(dx < 0 ? 1 : -1);
+    let lbSingleTapTimer = null;
+    dom.lightboxModal.addEventListener("click", e => {
+      if (e.target === dom.lightboxModal || e.target === $("lightboxViewport")) {
+        if (dom.lightboxModal.classList.contains("is-clean")) toggleLightboxClean();
+        else closeLightbox();
+      } else if (e.target === dom.lightboxImg) {
+        if (lbSingleTapTimer) { window.clearTimeout(lbSingleTapTimer); lbSingleTapTimer = null; return; }
+        lbSingleTapTimer = window.setTimeout(() => {
+          lbSingleTapTimer = null;
+          if (lbScale <= 1.05) toggleLightboxClean();
+        }, 230);
+      }
+    });
+    const lbViewport = $("lightboxViewport") || dom.lightboxModal;
+    lbViewport.addEventListener("dblclick", e => {
+      e.stopPropagation();
+      if (lbScale > 1.05) { resetLightboxZoom(); }
+      else { lbScale = 2.2; lbPanX = 0; lbPanY = 0; applyLightboxTransform(false, 0, 0); }
+    });
+    lbViewport.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      lbTouchStartX = t.clientX;
+      lbTouchStartY = t.clientY;
+      lbDragAxis = null;
+      lbPanOriginX = lbPanX;
+      lbPanOriginY = lbPanY;
+    }, { passive: true });
+    lbViewport.addEventListener("touchmove", e => {
+      if (lbTouchStartX === null || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - lbTouchStartX;
+      const dy = e.touches[0].clientY - lbTouchStartY;
+      if (lbScale > 1.05) {
+        lbPanX = Math.max(-240, Math.min(240, lbPanOriginX + dx));
+        lbPanY = Math.max(-240, Math.min(240, lbPanOriginY + dy));
+        applyLightboxTransform(true, 0, 0);
+        return;
+      }
+      if (!lbDragAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+        lbDragAxis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+      }
+      if (lbDragAxis === "x" && lbList.length > 1) {
+        applyLightboxTransform(true, dx * 0.45, 0);
+      } else if (lbDragAxis === "y" && dy > 0) {
+        applyLightboxTransform(true, 0, dy * 0.55);
+      }
+    }, { passive: true });
+    lbViewport.addEventListener("touchend", e => {
+      if (lbTouchStartX === null) return;
+      const endX = e.changedTouches?.[0]?.clientX ?? lbTouchStartX;
+      const endY = e.changedTouches?.[0]?.clientY ?? lbTouchStartY;
+      const dx = endX - lbTouchStartX;
+      const dy = endY - lbTouchStartY;
+      const axis = lbDragAxis;
+      lbTouchStartX = null; lbTouchStartY = null; lbDragAxis = null;
+
+      // Double-tap zoom on mobile
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        const now = Date.now();
+        if (now - lbLastTapTime < 280) {
+          lbLastTapTime = 0;
+          if (lbSingleTapTimer) { window.clearTimeout(lbSingleTapTimer); lbSingleTapTimer = null; }
+          if (lbScale > 1.05) resetLightboxZoom();
+          else { lbScale = 2.2; lbPanX = 0; lbPanY = 0; applyLightboxTransform(false, 0, 0); }
+        } else {
+          lbLastTapTime = now;
+        }
+        return;
+      }
+      if (lbScale > 1.05) {
+        applyLightboxTransform(false, 0, 0);
+        return;
+      }
+      if (axis === "x" && Math.abs(dx) > 42 && lbList.length > 1) {
+        stepLightbox(dx < 0 ? 1 : -1);
+      } else if (axis === "y" && dy > 80) {
+        closeLightbox();
+      } else {
+        applyLightboxTransform(false, 0, 0);
+      }
     }, { passive: true });
 
     window.addEventListener("keydown", e => {
@@ -953,7 +1212,7 @@
         if (e.key === "ArrowRight") { e.preventDefault(); stepLightbox(1); return; }
       }
       if (e.key === "Escape") {
-        if (dom.lightboxModal.classList.contains("is-open")) dom.lightboxModal.classList.remove("is-open");
+        if (dom.lightboxModal.classList.contains("is-open")) closeLightbox();
         else if (dom.sheetSeal.classList.contains("is-open")) closeSealSheet();
         else if (dom.prtsModal.classList.contains("is-open")) closePrtsModal();
         else if (dom.ingestModal.classList.contains("is-open")) dom.ingestModal.classList.remove("is-open");

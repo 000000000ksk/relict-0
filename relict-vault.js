@@ -20,7 +20,9 @@
       unlockedKeys: new Set(),
       filter: { query: "", domain: "ALL", tags: new Set(), media: false, todo: false, pinned: false, sealed: false },
       sortBy: "updated",
-      cdInterval: null
+      cdInterval: null,
+      batchMode: false,
+      selectedKeys: new Set()
     };
 
     const dom = {
@@ -168,8 +170,10 @@ STATE: FIXITY_VERIFIED // ${state.activeSector} // -18.4°C`;
         innerBody = excerpt && excerpt !== headline ? `<div class="cassette-excerpt">${escapeHtml(excerpt)}</div>` : "";
       }
 
+      const isSel = state.batchMode && state.selectedKeys.has(item.key);
       return `
-        <article class="cassette" data-skey="${item.key}" role="button" tabindex="0" aria-label="${escapeAttr(headline)}">
+        <article class="cassette ${isSel ? "is-batch-selected" : ""}" data-skey="${item.key}" role="button" tabindex="0" aria-label="${escapeAttr(headline)}">
+          ${state.batchMode ? `<span class="cassette-batch-check" aria-hidden="true">${isSel ? "✓" : ""}</span>` : ""}
           <!-- Internal Silver PCB Traces & Optical Crystal Ring Visible Through Quartz Shell -->
           <img class="cassette-math-field" src="${getMathFieldUrl(item.crypto?.hash || item.key, info.color, 210, 310)}" alt="" aria-hidden="true" />
 
@@ -244,6 +248,7 @@ STATE: FIXITY_VERIFIED // ${state.activeSector} // -18.4°C`;
       const vital = getAliceVital();
       dom.topVital.innerHTML = `<span class="ext-led" title="EXT_LINK: ONE-WAY OBSERVER"></span><strong>ALice</strong><span class="hide-sm">// ${vital.bpm}bpm</span>`;
       dom.hudCoords.textContent = `${state.activeSector} · ${String(all.length).padStart(2, "0")} RELICS · ${state.chainVerified ? "VERIFIED" : "CHECK"}`;
+      if (typeof renderBatchBar === "function") renderBatchBar();
     }
 
     function bindCassetteClicks(container) {
@@ -251,6 +256,10 @@ STATE: FIXITY_VERIFIED // ${state.activeSector} // -18.4°C`;
         el.addEventListener("click", e => {
           if (dragMoved) return;
           e.stopPropagation();
+          if (state.batchMode && typeof toggleBatchSelect === "function") {
+            toggleBatchSelect(el.dataset.skey);
+            return;
+          }
           const rect = el.getBoundingClientRect();
           const cRect = dom.vaultChamber.getBoundingClientRect();
           bedrock.triggerWave(rect.left + rect.width / 2 - cRect.left, rect.top + rect.height / 2 - cRect.top, 18, 0.9);

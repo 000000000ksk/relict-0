@@ -1,4 +1,4 @@
-const CACHE_NAME = "relict-0-v2.15";
+const CACHE_NAME = "relict-0-v2.17";
 const ASSETS = [
   "./",
   "./index.html",

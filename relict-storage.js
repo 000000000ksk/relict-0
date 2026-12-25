@@ -3,13 +3,12 @@
        ========================================================================= */
     class RelictStorage {
       constructor() { this.db = null; this.useFallback = false; }
-      _withTimeout(promise, fallbackVal, ms = 380) {
+      _withTimeout(promise, fallbackVal, ms = 4000) {
         return new Promise(resolve => {
           let settled = false;
           const timer = window.setTimeout(() => {
             if (!settled) {
               settled = true;
-              this.useFallback = true;
               resolve(fallbackVal);
             }
           }, ms);
@@ -33,8 +32,8 @@
             req.onerror = () => rej(req.error);
             req.onblocked = () => rej(new Error("IDB_BLOCKED"));
           } catch (err) { rej(err); }
-        }), null, 450);
-        if (db) this.db = db;
+        }), null, 4000);
+        if (db) { this.db = db; this.useFallback = false; }
         else this.useFallback = true;
       }
       async loadAll() {
@@ -45,7 +44,7 @@
               req.onsuccess = () => res(req.result || []);
               req.onerror = () => res([]);
             } catch (_) { res([]); }
-          }), [], 420);
+          }), [], 4000);
           if (rows && rows.length) return rows;
         }
         for (const k of [LS_KEY, ...LEGACY_KEYS]) {
@@ -105,7 +104,7 @@
             tx.onerror = () => res();
             tx.onabort = () => res();
           } catch (_) { res(); }
-        }), undefined, 2500);
+        }), undefined, 15000);
       }
       async loadMedia(id) {
         if (state.mediaCache.has(id)) return state.mediaCache.get(id);
@@ -127,29 +126,61 @@
             };
             req.onerror = () => res(null);
           } catch (_) { res(null); }
-        }), null, 1200);
+        }), null, 10000);
+      }
+      async hasFullMedia(id) {
+        if (state.mediaCache.has(id)) return true;
+        if (this.useFallback || !this.db) return false;
+        return this._withTimeout(new Promise(res => {
+          try {
+            const req = this.db.transaction("media", "readonly").objectStore("media").getKey(id);
+            req.onsuccess = () => res(Boolean(req.result));
+            req.onerror = () => res(false);
+          } catch (_) { res(false); }
+        }), false, 3000);
+      }
+      async clearSpecimens() {
+        this.saveFallback();
+        if (this.useFallback || !this.db) return;
+        await this._withTimeout(new Promise(res => {
+          try {
+            const tx = this.db.transaction("specimens", "readwrite");
+            tx.objectStore("specimens").clear();
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+            tx.onabort = () => res();
+          } catch (_) { res(); }
+        }), undefined, 3000);
       }
       async loadMediaDataUrl(id) {
-        if (this.useFallback || !this.db) {
-          const cached = state.mediaCache.get(id);
-          return (typeof cached === "string" && cached.startsWith("data:")) ? cached : null;
+        const blobToDataUrl = b => new Promise(res => {
+          const fr = new FileReader();
+          fr.onload = () => res(fr.result || null);
+          fr.onerror = () => res(null);
+          fr.readAsDataURL(b);
+        });
+        if (!this.useFallback && this.db) {
+          const rec = await this._withTimeout(new Promise(res => {
+            try {
+              const req = this.db.transaction("media", "readonly").objectStore("media").get(id);
+              req.onsuccess = () => res(req.result || null);
+              req.onerror = () => res(null);
+            } catch (_) { res(null); }
+          }), null, 10000);
+          if (rec) {
+            if (rec.dataUrl) return rec.dataUrl;
+            if (rec.blob) return blobToDataUrl(rec.blob);
+          }
         }
-        const rec = await this._withTimeout(new Promise(res => {
-          try {
-            const req = this.db.transaction("media", "readonly").objectStore("media").get(id);
-            req.onsuccess = () => res(req.result || null);
-            req.onerror = () => res(null);
-          } catch (_) { res(null); }
-        }), null, 1500);
-        if (!rec) return null;
-        if (rec.dataUrl) return rec.dataUrl;
-        if (rec.blob) {
-          return new Promise(res => {
-            const fr = new FileReader();
-            fr.onload = () => res(fr.result || null);
-            fr.onerror = () => res(null);
-            fr.readAsDataURL(rec.blob);
-          });
+        const cached = state.mediaCache.get(id);
+        if (typeof cached === "string") {
+          if (cached.startsWith("data:")) return cached;
+          if (cached.startsWith("blob:")) {
+            try {
+              const r = await fetch(cached);
+              return await blobToDataUrl(await r.blob());
+            } catch (_) {}
+          }
         }
         return null;
       }

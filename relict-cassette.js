@@ -41,6 +41,7 @@
       dom.flipCard.classList.toggle("is-side-b", side === "B");
       renderSideA(item);
       renderSideB(item);
+      renderAll();
       bedrock.setPaused(true);
 
       // Frost Sublimation (360ms clearing from -18.4°C chamber)
@@ -114,7 +115,7 @@
       } else {
         audio.playGachan(0.55);
       }
-      if (shouldSalvage || discarded) renderAll();
+      renderAll();
     }
 
 
@@ -246,15 +247,15 @@
         ${pinSrc ? `
           <div class="media-card--sticker" style="align-self:flex-end;width:min(340px,92%);">
             <span class="sticker-tape"></span>
-            <div class="media-img-box" id="sideAZoom"><img src="${pinSrc}" alt="" /></div>
+            <div class="media-img-box" id="sideAZoom"><img id="sideAMainImg" src="${pinSrc}" alt="" draggable="false" /></div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:var(--font-mono);font-size:8.5px;color:var(--prts-dim);">
-              <span>${String(activeMediaIdx + 1).padStart(2, "0")}/${String(mediaArr.length).padStart(2, "0")} // ${escapeHtml(pinMedia.caption || "OPTICAL PLATE")}</span>
+              <span id="sideAMediaLabel">${String(activeMediaIdx + 1).padStart(2, "0")}/${String(mediaArr.length).padStart(2, "0")} // ${escapeHtml(pinMedia.caption || "OPTICAL PLATE")}</span>
               ${mediaArr.length > 1 ? `<button type="button" id="sideAPromoteCover" class="mini-act ${pinMedia.pin_front ? "is-active" : ""}" style="font-size:8px;padding:2px 6px;">${pinMedia.pin_front ? "★ COVER" : "SET COVER"}</button>` : ""}
             </div>
             ${mediaArr.length > 1 ? `
-              <div class="side-a-contact-strip">
+              <div class="side-a-contact-strip" id="sideAContactStrip">
                 ${mediaArr.map((m, i) => {
-                  const s = state.mediaCache.get(m.id) || m.thumb_webp;
+                  const s = m.thumb_webp || state.mediaCache.get(m.id);
                   return `<button type="button" class="side-a-thumb ${i === activeMediaIdx ? "is-selected" : ""}" data-sathumb="${i}" title="${escapeAttr(m.caption || "IMG " + (i + 1))}"><img src="${s}" alt="" /><span class="side-a-thumb-idx">${String(i + 1).padStart(2, "0")}</span></button>`;
                 }).join("")}
               </div>` : ""}
@@ -280,13 +281,71 @@
         </div>
       `;
 
-      $("sideAZoom")?.addEventListener("click", () => {
-        if (mediaArr.length) openLightbox(mediaArr, activeMediaIdx);
-      });
+      const syncSideAMediaInPlace = (nextIdx, scrollCenter = true) => {
+        if (!mediaArr.length) return;
+        const clamped = ((nextIdx % mediaArr.length) + mediaArr.length) % mediaArr.length;
+        activeMediaIdx = clamped;
+        state.sideAMediaIdx = clamped;
+        const m = mediaArr[clamped];
+        const nextSrc = state.mediaCache.get(m.id) || m.thumb_webp || "";
+        const imgEl = $("sideAMainImg");
+        if (imgEl && nextSrc) imgEl.src = nextSrc;
+        const lblEl = $("sideAMediaLabel");
+        if (lblEl) lblEl.textContent = `${String(clamped + 1).padStart(2, "0")}/${String(mediaArr.length).padStart(2, "0")} // ${m.caption || "OPTICAL PLATE"}`;
+        const coverBtn = $("sideAPromoteCover");
+        if (coverBtn) {
+          coverBtn.classList.toggle("is-active", !!m.pin_front);
+          coverBtn.textContent = m.pin_front ? "★ COVER" : "SET COVER";
+        }
+        dom.sideAContent.querySelectorAll("[data-sathumb]").forEach(b => {
+          const isSel = Number(b.dataset.sathumb) === clamped;
+          b.classList.toggle("is-selected", isSel);
+          if (isSel && scrollCenter && typeof b.scrollIntoView === "function") {
+            b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        });
+      };
+      state.syncSideAMediaInPlace = syncSideAMediaInPlace;
+
+      // Center initial selected thumb without jumping page
+      const initSel = dom.sideAContent.querySelector(".side-a-thumb.is-selected");
+      if (initSel && typeof initSel.scrollIntoView === "function") {
+        requestAnimationFrame(() => initSel.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" }));
+      }
+
+      // SIDE A main image: tap to open Lightbox, horizontal swipe to flip photos
+      const zoomBox = $("sideAZoom");
+      if (zoomBox) {
+        let saTouchX = null, saTouchY = null, saSwiped = false;
+        zoomBox.addEventListener("touchstart", e => {
+          if (e.touches.length !== 1) return;
+          saTouchX = e.touches[0].clientX;
+          saTouchY = e.touches[0].clientY;
+          saSwiped = false;
+        }, { passive: true });
+        zoomBox.addEventListener("touchend", e => {
+          if (saTouchX === null) return;
+          const endX = e.changedTouches?.[0]?.clientX ?? saTouchX;
+          const endY = e.changedTouches?.[0]?.clientY ?? saTouchY;
+          const dx = endX - saTouchX, dy = endY - saTouchY;
+          saTouchX = null; saTouchY = null;
+          if (mediaArr.length > 1 && Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            saSwiped = true;
+            audio.playClick();
+            syncSideAMediaInPlace(activeMediaIdx + (dx < 0 ? 1 : -1), true);
+            window.setTimeout(() => { saSwiped = false; }, 220);
+          }
+        }, { passive: true });
+        zoomBox.addEventListener("click", () => {
+          if (saSwiped) return;
+          if (mediaArr.length) openLightbox(mediaArr, activeMediaIdx);
+        });
+      }
+
       dom.sideAContent.querySelectorAll("[data-sathumb]").forEach(btn => {
         btn.addEventListener("click", () => {
-          state.sideAMediaIdx = Number(btn.dataset.sathumb);
-          renderSideA(item);
+          audio.playClick();
+          syncSideAMediaInPlace(Number(btn.dataset.sathumb), true);
         });
       });
       dom.sideAContent.querySelectorAll("[data-sares]").forEach(btn => {
@@ -296,7 +355,7 @@
         (item.media || []).forEach((m, i) => { m.pin_front = (i === activeMediaIdx); });
         item.cover_hidden = false;
         await storage.saveSpecimen(item);
-        renderSideA(item);
+        syncSideAMediaInPlace(activeMediaIdx, false);
         renderAll();
         showToast("カセット表紙画像を更新しました");
       });
@@ -583,6 +642,7 @@
         const sh = $("rosettaStateHash"); if (sh) sh.textContent = item.crypto.hash;
         const bn = $("rosettaBin"); if (bn) bn.textContent = `BIN // ${hexToBinaryPreview(item.crypto.hash, 56)}`;
         if (bf) bf.innerHTML = `<strong>${enc.encode(item.body || "").length} B</strong> · SHA-256 SYNCED`;
+        renderAll();
       }, 200);
     }
 
@@ -612,7 +672,7 @@
       $("barPhoto")?.addEventListener("click", () => dom.toolPhoto?.click());
       $("barTask")?.addEventListener("click", () => dom.toolTask?.click());
       $("barRead")?.addEventListener("click", () => {
-        state.previewMode = !state.previewMode; audio.playClick(); renderSideB(item);
+        state.previewMode = !state.previewMode; audio.playClick(); renderSideB(item); renderAll();
       });
       $("btnInsTime")?.addEventListener("click", () => {
         if (state.previewMode) { state.previewMode = false; renderSideB(item); }
@@ -769,7 +829,7 @@
         item.body = bIn.value; updateRuler(bIn); updateLinkSuggest(); scheduleSave(item);
       });
       $("btnTogglePreview")?.addEventListener("click", () => {
-        state.previewMode = !state.previewMode; audio.playClick(); renderSideB(item);
+        state.previewMode = !state.previewMode; audio.playClick(); renderSideB(item); renderAll();
       });
       $("btnToggleFind")?.addEventListener("click", () => {
         state.findOpen = !state.findOpen; audio.playClick();
@@ -780,12 +840,12 @@
       $("btnUndo")?.addEventListener("click", () => {
         const st = state.undoStack[item.key]; if (!st || !st.length) { showToast("元に戻す履歴がありません"); return; }
         (state.redoStack[item.key] || (state.redoStack[item.key] = [])).push(item.body);
-        item.body = st.pop(); state.editorDirty = true; scheduleSave(item); audio.playClick(); renderSideB(item);
+        item.body = st.pop(); state.editorDirty = true; scheduleSave(item); audio.playClick(); renderSideB(item); renderAll();
       });
       $("btnRedo")?.addEventListener("click", () => {
         const rd = state.redoStack[item.key]; if (!rd || !rd.length) { showToast("やり直す履歴がありません"); return; }
         (state.undoStack[item.key] || (state.undoStack[item.key] = [])).push(item.body);
-        item.body = rd.pop(); state.editorDirty = true; scheduleSave(item); audio.playClick(); renderSideB(item);
+        item.body = rd.pop(); state.editorDirty = true; scheduleSave(item); audio.playClick(); renderSideB(item); renderAll();
       });
       const insertAtCursor = snippet => {
         if (state.previewMode) { state.previewMode = false; renderSideB(item); }
@@ -809,7 +869,7 @@
         pushUndo(item.body);
         const next = all ? item.body.split(q).join(rep) : item.body.replace(q, rep);
         if (next === item.body) { showToast("一致箇所がありません"); return; }
-        item.body = next; state.editorDirty = true; scheduleSave(item); audio.playClick(); renderSideB(item); showToast(all ? "すべて置換しました" : "1件置換しました");
+        item.body = next; state.editorDirty = true; scheduleSave(item); audio.playClick(); renderSideB(item); renderAll(); showToast(all ? "すべて置換しました" : "1件置換しました");
       };
       $("btnDoReplaceOne")?.addEventListener("click", () => runReplace(false));
       $("btnDoReplaceAll")?.addEventListener("click", () => runReplace(true));
@@ -827,7 +887,7 @@
       dom.sideBInner.querySelectorAll("[data-idom]").forEach(b => b.addEventListener("click", async () => {
         item.domain = b.dataset.idom; state.editorDirty = true; item.updated = new Date().toISOString();
         await recalculateChain(); await storage.saveSpecimen(item);
-        audio.playClick(); renderSideA(item); renderSideB(item);
+        audio.playClick(); renderSideA(item); renderSideB(item); renderAll();
       }));
 
       const addTag = async raw => {
@@ -836,7 +896,7 @@
         if (!v || item.tags.includes(v)) { renderSideB(item); return; }
         item.tags.push(v); state.editorDirty = true; item.updated = new Date().toISOString();
         await recalculateChain(); await storage.saveSpecimen(item);
-        audio.playClick(); renderSideB(item);
+        audio.playClick(); renderSideB(item); renderAll();
       };
 
       $("btnOpenTagIn")?.addEventListener("click", () => { state.tagInputOpen = true; renderSideB(item); window.setTimeout(() => $("ltTagInline")?.focus(), 20); });
@@ -851,7 +911,7 @@
       dom.sideBInner.querySelectorAll("[data-addt]").forEach(b => b.addEventListener("click", () => addTag(b.dataset.addt)));
       dom.sideBInner.querySelectorAll("[data-rmt]").forEach(b => b.addEventListener("click", async () => {
         item.tags = item.tags.filter(t => t !== b.dataset.rmt); state.editorDirty = true;
-        await recalculateChain(); await storage.saveSpecimen(item); audio.playClick(); renderSideB(item);
+        await recalculateChain(); await storage.saveSpecimen(item); audio.playClick(); renderSideB(item); renderAll();
       }));
       dom.sideBInner.querySelectorAll("[data-toci]").forEach(b => b.addEventListener("click", () => {
         const pos = lines.slice(0, Number(b.dataset.toci)).join("\n").length;
@@ -862,7 +922,7 @@
         if (lns[idx]) {
           lns[idx] = lns[idx].includes("[ ]") ? lns[idx].replace("[ ]", "[x]") : lns[idx].replace(/\[[xX]\]/, "[ ]");
           item.body = lns.join("\n"); state.editorDirty = true;
-          await recalculateChain(); await storage.saveSpecimen(item); audio.playClick(); renderSideB(item);
+          await recalculateChain(); await storage.saveSpecimen(item); audio.playClick(); renderSideB(item); renderAll();
         }
       }));
       dom.sideBInner.querySelectorAll("[data-mcap]").forEach(inp => inp.addEventListener("input", () => {
@@ -870,7 +930,7 @@
       }));
       dom.sideBInner.querySelectorAll("[data-mm]").forEach(b => b.addEventListener("click", async () => {
         const [i, mode] = b.dataset.mm.split(":");
-        if (item.media[Number(i)]) { item.media[Number(i)].mode = mode; state.editorDirty = true; await storage.saveSpecimen(item); audio.playClick(); renderSideB(item); }
+        if (item.media[Number(i)]) { item.media[Number(i)].mode = mode; state.editorDirty = true; await storage.saveSpecimen(item); audio.playClick(); renderSideB(item); renderAll(); }
       }));
       dom.sideBInner.querySelectorAll("[data-mcov]").forEach(b => b.addEventListener("click", async () => {
         const idx = Number(b.dataset.mcov);
@@ -886,13 +946,13 @@
             item.cover_hidden = false;
             showToast("この写真をカセット表紙に設定しました");
           }
-          state.editorDirty = true; await storage.saveSpecimen(item); audio.playClick(); renderSideA(item); renderSideB(item); renderAll();
+          state.editorDirty = true; await storage.saveSpecimen(item); audio.playClick(); renderSideA(item); renderSideB(item); renderAll(); renderAll();
         }
       }));
       dom.sideBInner.querySelectorAll("[data-mrm]").forEach(b => b.addEventListener("click", async () => {
         const rem = item.media.splice(Number(b.dataset.mrm), 1)[0];
         if (rem) await storage.deleteMedia(rem.id);
-        state.editorDirty = true; await recalculateChain(); await storage.saveSpecimen(item); audio.playClick(); renderSideA(item); renderSideB(item);
+        state.editorDirty = true; await recalculateChain(); await storage.saveSpecimen(item); audio.playClick(); renderSideA(item); renderSideB(item); renderAll();
       }));
       dom.sideBInner.querySelectorAll("[data-zoom]").forEach(el => el.addEventListener("click", () => {
         const idx = Number(el.dataset.zoom);
@@ -953,6 +1013,7 @@
       showToast(files.length > 1 ? `${files.length}枚の写真を原画保存しました` : "写真を原画保存しました");
       renderSideA(item);
       renderSideB(item);
+      renderAll();
     }
 
     function attachImageFile(item, file) { return attachImageFiles(item, [file]); }
