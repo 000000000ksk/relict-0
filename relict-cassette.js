@@ -249,7 +249,7 @@
             <div class="media-img-box" id="sideAZoom"><img src="${pinSrc}" alt="" /></div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:var(--font-mono);font-size:8.5px;color:var(--prts-dim);">
               <span>${String(activeMediaIdx + 1).padStart(2, "0")}/${String(mediaArr.length).padStart(2, "0")} // ${escapeHtml(pinMedia.caption || "OPTICAL PLATE")}</span>
-              ${mediaArr.length > 1 ? `<button type="button" id="sideAPromoteCover" class="mini-act ${pinMedia.pin_front ? "is-active" : ""}" style="font-size:8px;padding:2px 6px;">${pinMedia.pin_front ? "★ COVER" : "表紙に設定"}</button>` : ""}
+              ${mediaArr.length > 1 ? `<button type="button" id="sideAPromoteCover" class="mini-act ${pinMedia.pin_front ? "is-active" : ""}" style="font-size:8px;padding:2px 6px;">${pinMedia.pin_front ? "★ COVER" : "SET COVER"}</button>` : ""}
             </div>
             ${mediaArr.length > 1 ? `
               <div class="side-a-contact-strip">
@@ -273,15 +273,15 @@
         })()}
         <div class="rosetta-block">
           <div><span class="rosetta-kw">java.security.MessageDigest</span>.getInstance("SHA-256") // BagIt RFC 8493</div>
-          <div><strong>MASTER_ROOT</strong> : ${item.crypto.master_hash.slice(0, 32)}...</div>
-          <div><strong>STATE_HASH </strong> : ${item.crypto.hash}</div>
+          <div><strong>MASTER_ROOT</strong> : <span class="rosetta-hash">${(item.crypto.master_hash || "").slice(0, 32)}...</span></div>
+          <div><strong>STATE_HASH </strong> : <span class="rosetta-hash">${item.crypto.hash}</span></div>
           <div><strong>PREMIS_LOG </strong> : INGESTED ${item.created.slice(0, 16).replace("T", " ")} · FIXITY VERIFIED</div>
           <div class="rosetta-bin">BIN // ${hexToBinaryPreview(item.crypto.hash, 56)}</div>
         </div>
       `;
 
       $("sideAZoom")?.addEventListener("click", () => {
-        if (pinSrc) { dom.lightboxImg.src = pinSrc; dom.lightboxModal.classList.add("is-open"); }
+        if (mediaArr.length) openLightbox(mediaArr, activeMediaIdx);
       });
       dom.sideAContent.querySelectorAll("[data-sathumb]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -302,17 +302,45 @@
       });
     }
 
+    let _rulerMirror = null;
     function updateRuler(ta) {
       const ruler = $("manuscriptRuler");
       if (!ta || !ruler) return;
       ta.style.height = "auto";
       const h = Math.max(260, ta.scrollHeight + 8);
       ta.style.height = h + "px";
-      const lineCount = Math.max(9, Math.ceil(h / 28));
-      if (ruler.childElementCount === lineCount) return;
+
+      const logicalLines = (ta.value || "").split("\n");
+      const width = ta.clientWidth;
       let html = "";
-      for (let i = 1; i <= lineCount; i++) {
-        html += `<button type="button" class="ruler-ln" data-ln="${i - 1}" title="タップしてマーカー/時刻を切替">${String(i).padStart(2, "0")}</button>`;
+
+      if (width > 40 && typeof window.getComputedStyle === "function") {
+        if (!_rulerMirror) {
+          _rulerMirror = document.createElement("div");
+          _rulerMirror.style.cssText = "position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;box-sizing:border-box;padding:0;border:none;";
+          document.body.appendChild(_rulerMirror);
+        }
+        const cs = window.getComputedStyle(ta);
+        _rulerMirror.style.width = width + "px";
+        _rulerMirror.style.fontFamily = cs.fontFamily;
+        _rulerMirror.style.fontSize = cs.fontSize;
+        _rulerMirror.style.lineHeight = "28px";
+        _rulerMirror.style.letterSpacing = cs.letterSpacing;
+
+        for (let i = 0; i < logicalLines.length; i++) {
+          _rulerMirror.textContent = logicalLines[i] || "\u200b";
+          const rows = Math.max(1, Math.round(_rulerMirror.scrollHeight / 28));
+          html += `<button type="button" class="ruler-ln" data-ln="${i}" style="height:${rows * 28}px;" title="タップしてマーカー/時刻を切替">${String(i + 1).padStart(2, "0")}</button>`;
+        }
+        const minTotal = Math.max(9, logicalLines.length);
+        for (let i = logicalLines.length; i < minTotal; i++) {
+          html += `<button type="button" class="ruler-ln" data-ln="${i}" style="height:28px;" title="タップしてマーカー/時刻を切替">${String(i + 1).padStart(2, "0")}</button>`;
+        }
+      } else {
+        const lineCount = Math.max(9, logicalLines.length);
+        for (let i = 0; i < lineCount; i++) {
+          html += `<button type="button" class="ruler-ln" data-ln="${i}" style="height:28px;" title="タップしてマーカー/時刻を切替">${String(i + 1).padStart(2, "0")}</button>`;
+        }
       }
       ruler.innerHTML = html;
     }
@@ -527,7 +555,7 @@
 
         <div class="rosetta-block">
           <div><span class="rosetta-kw">java.security.MessageDigest</span>.getInstance("SHA-256") // BagIt RFC 8493 · Domain.${item.domain}</div>
-          <div><strong>STATE_HASH</strong> : <span id="rosettaStateHash">${item.crypto.hash}</span></div>
+          <div><strong>STATE_HASH</strong> : <span id="rosettaStateHash" class="rosetta-hash">${item.crypto.hash}</span></div>
           <div class="rosetta-bin" id="rosettaBin">BIN // ${hexToBinaryPreview(item.crypto.hash, 52)}</div>
           <div class="rel-list">
             ${prevIt ? `<button type="button" class="rel-link" data-jump="${prevIt.key}">← PREV: ${escapeHtml(getDisplayHeadline(prevIt) || prevIt.codeMain)}</button>` : ""}
@@ -867,8 +895,8 @@
         state.editorDirty = true; await recalculateChain(); await storage.saveSpecimen(item); audio.playClick(); renderSideA(item); renderSideB(item);
       }));
       dom.sideBInner.querySelectorAll("[data-zoom]").forEach(el => el.addEventListener("click", () => {
-        const m = item.media[Number(el.dataset.zoom)];
-        if (m) { dom.lightboxImg.src = state.mediaCache.get(m.id) || m.thumb_webp; dom.lightboxModal.classList.add("is-open"); }
+        const idx = Number(el.dataset.zoom);
+        if ((item.media || []).length) openLightbox(item.media, idx);
       }));
       dom.sideBInner.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => {
         audio.playClick(); openChamber(b.dataset.jump, "B", false);
@@ -878,28 +906,53 @@
     function openSealSheet() { dom.sealPassIn.disabled = false; dom.sealPassIn.value = ""; dom.sheetBackdrop.classList.add("is-open"); dom.sheetSeal.classList.add("is-open"); }
     function closeSealSheet() { dom.sealPassIn.disabled = true; dom.sheetBackdrop.classList.remove("is-open"); dom.sheetSeal.classList.remove("is-open"); }
 
-    function attachImageFile(item, file) {
-      const r = new FileReader();
-      r.onload = () => {
+    function makeThumbDataUrl(file, maxW = 480, q = 0.84) {
+      return new Promise(resolve => {
+        const objUrl = URL.createObjectURL(file);
         const img = new Image();
-        img.onload = async () => {
-          const scaleTo = (maxW, q) => {
+        img.onload = () => {
+          try {
             const sc = img.width > maxW ? maxW / img.width : 1;
             const c = document.createElement("canvas");
-            c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+            c.width = Math.max(1, Math.round(img.width * sc));
+            c.height = Math.max(1, Math.round(img.height * sc));
             c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
             const out = c.toDataURL("image/webp", q);
-            return out.startsWith("data:image/webp") ? out : c.toDataURL("image/jpeg", q);
-          };
-          const id = `m_${item.bay}_${Date.now()}`;
-          await storage.saveMedia(id, scaleTo(960, 0.8));
-          const isFirst = !(item.media || []).length;
-          item.media.push({ id, mode: "sticker", pin_front: isFirst, angle: Number((-2.5 + Math.random() * 4.8).toFixed(1)), caption: "", thumb_webp: scaleTo(320, 0.7) });
-          state.editorDirty = true;
-          await recalculateChain(); await storage.saveSpecimen(item);
-          audio.playClick(); showToast("写真を添付しました"); renderSideA(item); renderSideB(item);
+            resolve(out.startsWith("data:image/webp") ? out : c.toDataURL("image/jpeg", q));
+          } catch (_) { resolve(""); }
+          finally { URL.revokeObjectURL(objUrl); }
         };
-        img.src = r.result;
-      };
-      r.readAsDataURL(file);
+        img.onerror = () => { URL.revokeObjectURL(objUrl); resolve(""); };
+        img.src = objUrl;
+      });
     }
+
+    async function attachImageFiles(item, fileList) {
+      const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith("image/"));
+      if (!files.length) return;
+      const baseTs = Date.now();
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const id = `m_${item.bay}_${baseTs}_${i}`;
+        await storage.saveMedia(id, file);
+        const thumb = await makeThumbDataUrl(file, 480, 0.84);
+        const isFirst = !(item.media || []).length;
+        item.media.push({
+          id,
+          mode: "sticker",
+          pin_front: isFirst,
+          angle: Number((-2.5 + Math.random() * 4.8).toFixed(1)),
+          caption: "",
+          thumb_webp: thumb
+        });
+      }
+      state.editorDirty = true;
+      await recalculateChain();
+      await storage.saveSpecimen(item);
+      audio.playClick();
+      showToast(files.length > 1 ? `${files.length}枚の写真を原画保存しました` : "写真を原画保存しました");
+      renderSideA(item);
+      renderSideB(item);
+    }
+
+    function attachImageFile(item, file) { return attachImageFiles(item, [file]); }

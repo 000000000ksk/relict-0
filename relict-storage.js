@@ -84,19 +84,28 @@
           } catch (_) { res(); }
         }), undefined, 380);
       }
-      async saveMedia(id, dataUrl) {
-        state.mediaCache.set(id, dataUrl);
+      async saveMedia(id, blobOrDataUrl) {
+        const isBlob = typeof Blob !== "undefined" && blobOrDataUrl instanceof Blob;
+        const prev = state.mediaCache.get(id);
+        if (prev && typeof prev === "string" && prev.startsWith("blob:")) {
+          try { URL.revokeObjectURL(prev); } catch (_) {}
+        }
+        const displayUrl = isBlob ? URL.createObjectURL(blobOrDataUrl) : blobOrDataUrl;
+        state.mediaCache.set(id, displayUrl);
         this.saveFallback();
         if (this.useFallback || !this.db) return;
+        const record = isBlob
+          ? { id, blob: blobOrDataUrl, mime: blobOrDataUrl.type || "image/png" }
+          : { id, dataUrl: blobOrDataUrl };
         await this._withTimeout(new Promise(res => {
           try {
             const tx = this.db.transaction("media", "readwrite");
-            tx.objectStore("media").put({ id, dataUrl });
+            tx.objectStore("media").put(record);
             tx.oncomplete = () => res();
             tx.onerror = () => res();
             tx.onabort = () => res();
           } catch (_) { res(); }
-        }), undefined, 380);
+        }), undefined, 2500);
       }
       async loadMedia(id) {
         if (state.mediaCache.has(id)) return state.mediaCache.get(id);
@@ -104,12 +113,81 @@
         return this._withTimeout(new Promise(res => {
           try {
             const req = this.db.transaction("media", "readonly").objectStore("media").get(id);
-            req.onsuccess = () => { const v = req.result?.dataUrl || null; if (v) state.mediaCache.set(id, v); res(v); };
+            req.onsuccess = () => {
+              const r = req.result;
+              if (!r) { res(null); return; }
+              let v = null;
+              if (r.blob && typeof Blob !== "undefined" && r.blob instanceof Blob) {
+                v = URL.createObjectURL(r.blob);
+              } else if (r.dataUrl) {
+                v = r.dataUrl;
+              }
+              if (v) state.mediaCache.set(id, v);
+              res(v);
+            };
             req.onerror = () => res(null);
           } catch (_) { res(null); }
-        }), null, 380);
+        }), null, 1200);
+      }
+      async loadMediaDataUrl(id) {
+        if (this.useFallback || !this.db) {
+          const cached = state.mediaCache.get(id);
+          return (typeof cached === "string" && cached.startsWith("data:")) ? cached : null;
+        }
+        const rec = await this._withTimeout(new Promise(res => {
+          try {
+            const req = this.db.transaction("media", "readonly").objectStore("media").get(id);
+            req.onsuccess = () => res(req.result || null);
+            req.onerror = () => res(null);
+          } catch (_) { res(null); }
+        }), null, 1500);
+        if (!rec) return null;
+        if (rec.dataUrl) return rec.dataUrl;
+        if (rec.blob) {
+          return new Promise(res => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result || null);
+            fr.onerror = () => res(null);
+            fr.readAsDataURL(rec.blob);
+          });
+        }
+        return null;
+      }
+      async getAllMediaIds() {
+        if (this.useFallback || !this.db) return Array.from(state.mediaCache.keys());
+        return this._withTimeout(new Promise(res => {
+          try {
+            const req = this.db.transaction("media", "readonly").objectStore("media").getAllKeys();
+            req.onsuccess = () => res(req.result || []);
+            req.onerror = () => res([]);
+          } catch (_) { res([]); }
+        }), [], 1200);
+      }
+      async requestPersistence() {
+        try {
+          if (navigator.storage && navigator.storage.persist) {
+            return await navigator.storage.persist();
+          }
+        } catch (_) {}
+        return false;
+      }
+      async getStorageStatus() {
+        const out = { persisted: false, usageMB: 0, quotaMB: 0, supported: Boolean(navigator.storage) };
+        try {
+          if (navigator.storage?.persisted) out.persisted = await navigator.storage.persisted();
+          if (navigator.storage?.estimate) {
+            const est = await navigator.storage.estimate();
+            out.usageMB = Number(((est.usage || 0) / (1024 * 1024)).toFixed(2));
+            out.quotaMB = Number(((est.quota || 0) / (1024 * 1024)).toFixed(0));
+          }
+        } catch (_) {}
+        return out;
       }
       async deleteMedia(id) {
+        const prev = state.mediaCache.get(id);
+        if (prev && typeof prev === "string" && prev.startsWith("blob:")) {
+          try { URL.revokeObjectURL(prev); } catch (_) {}
+        }
         state.mediaCache.delete(id);
         if (this.useFallback || !this.db) return;
         await this._withTimeout(new Promise(res => {
@@ -120,7 +198,7 @@
             tx.onerror = () => res();
             tx.onabort = () => res();
           } catch (_) { res(); }
-        }), undefined, 380);
+        }), undefined, 600);
       }
       saveFallback() { try { localStorage.setItem(LS_KEY, JSON.stringify(Array.from(state.vaultMap.values()))); } catch (_) {} }
     }

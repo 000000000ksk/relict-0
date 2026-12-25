@@ -290,7 +290,27 @@
       </div>
 
       <div style="border-top:1px solid var(--line-hud);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
-        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;color:var(--prts-sub);">PRIVATE GIST SYNC (relict-vault.json)</div>
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;color:var(--prts-sub);">LOCAL STORAGE // 原画込み完全バックアップ</div>
+        <div id="localStorageStatus" style="font-family:var(--font-mono);font-size:9px;color:var(--prts-dim);letter-spacing:0.06em;">STORAGE: CHECKING...</div>
+        <div class="btn-group">
+          <button id="btnPersistStorage" class="prts-btn" type="button">永続保護を要求</button>
+          <button id="btnFullBackupExport" class="prts-btn prts-btn--dark" type="button">完全バックアップ保存</button>
+          <button id="btnFullBackupImport" class="prts-btn" type="button">バックアップ復元</button>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line-hud);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;color:var(--prts-sub);">PRIVATE REPO SYNC // 原画込み端末間同期 (GitHub Repo)</div>
+        <input id="repoToken" class="seal-input secret-mask" type="text" placeholder="GitHub Token (repo 権限 / 既存Token流用可)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" disabled />
+        <input id="repoSlug" class="seal-input" type="text" placeholder="owner/repo (例: yourname/relict-vault-private)" autocomplete="off" data-lpignore="true" />
+        <div class="btn-group">
+          <button id="btnRepoPush" class="prts-btn prts-btn--dark" type="button">Repo へ同期送信</button>
+          <button id="btnRepoPull" class="prts-btn" type="button">Repo から同期取得</button>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line-hud);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;color:var(--prts-sub);">PRIVATE GIST SYNC (relict-vault.json / 軽量テキスト用)</div>
         <input id="gistToken" class="seal-input secret-mask" type="text" placeholder="GitHub Personal Access Token (gist)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" disabled />
         <input id="gistId" class="seal-input" type="text" placeholder="Gist ID" autocomplete="off" data-lpignore="true" />
         <div class="btn-group">
@@ -346,12 +366,22 @@
 
   <!-- Lightbox, Salvage Pulse, File Picker & Toast -->
   <div id="lightboxModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="拡大画像">
-    <img id="lightboxImg" class="lightbox-img" src="" alt="拡大標本画像" />
+    <div class="lightbox-stage">
+      <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-nav--prev" aria-label="前の画像">‹</button>
+      <img id="lightboxImg" class="lightbox-img" src="" alt="拡大標本画像" />
+      <button type="button" id="lightboxNext" class="lightbox-nav lightbox-nav--next" aria-label="次の画像">›</button>
+      <div class="lightbox-hud">
+        <span id="lightboxCounter">01 / 01</span>
+        <span id="lightboxCaption">OPTICAL PLATE</span>
+        <button type="button" id="lightboxClose" class="lightbox-close-btn">CLOSE ×</button>
+      </div>
+    </div>
   </div>
   <div id="salvageScan" class="salvage-scan" aria-hidden="true">
     <div class="salvage-strip">OVERRIDE // SALVAGED BY ALice</div>
   </div>
-  <input id="photoFileInput" type="file" accept="image/*" style="display:none;" />
+  <input id="photoFileInput" type="file" accept="image/*" multiple style="display:none;" />
+  <input id="vaultBackupInput" type="file" accept=".json,application/json" style="display:none;" />
   <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
 
     <script src="./relict-bedrock.js" defer></script>

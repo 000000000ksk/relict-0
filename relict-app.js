@@ -40,28 +40,57 @@
       return `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"/><title>${title} — RELICT-0</title><style>body{font-family:sans-serif;max-width:740px;margin:32px auto;padding:0 20px;color:#111520;line-height:1.8;}header{border-top:3px solid #111520;border-bottom:1px solid #111520;padding:12px 0;margin-bottom:20px;display:flex;justify-content:space-between;font-family:monospace;font-size:12px;}h1{font-family:serif;font-size:26px;margin:0 0 12px;}footer{margin-top:28px;padding-top:12px;border-top:1px dashed #8a95a8;font-family:monospace;font-size:11px;color:#475266;word-break:break-all;}</style></head><body><header><span>PROJECT HYPERBOREA // RELICT-0</span><span>${escapeHtml(it.id)} · ${info.kanji}</span></header><h1>${title}</h1><div>${body}</div><footer>BAGIT RFC 8493 // MASTER: ${escapeHtml(it.crypto.master_hash)}<br/>STATE: ${escapeHtml(it.crypto.hash)}</footer></body></html>`;
     }
 
+    function formatInlineMd(escapedLine) {
+      return escapedLine
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\|\|([^|]+)\|\|/g, (_, inner) => {
+          const mask = "█".repeat(Math.max(4, Math.min(18, inner.length)));
+          return `<span class="redact-block" data-raw="${escapeAttr(inner)}" data-mask="${mask}" data-revealed="0" title="タップで復号開示">${mask}</span>`;
+        })
+        .replace(/\[\[([^\]]+)\]\]/g, (_, target) => {
+          return `<button type="button" class="resonance-link" data-reslink="${escapeAttr(target.trim())}">[[${target}]]</button>`;
+        })
+        .replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" target="_blank" rel="noopener noreferrer" style="color:var(--uv-ink);">$1</a>`);
+    }
+
     function renderMarkdownPreview(raw) {
       const lines = String(raw || "").split("\n");
-      return lines.map(ln => {
+      const out = [];
+      const isTableRow = l => /^\|.+\|$/.test(l.trim());
+      const isTableSep = l => /^\|[\s:\-|]+\|$/.test(l.trim()) && l.includes("-");
+      const splitCells = l => {
+        const saved = [];
+        const safe = l.trim().replace(/^\|/, "").replace(/\|$/, "").replace(/\|\|([^|]+)\|\|/g, m => { saved.push(m); return `\x00RD${saved.length - 1}\x00`; });
+        return safe.split("|").map(c => formatInlineMd(escapeHtml(c.trim().replace(/\x00RD(\d+)\x00/g, (_, idx) => saved[Number(idx)]))));
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        if (isTableRow(ln) && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+          const headers = splitCells(ln);
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && isTableRow(lines[i])) {
+            bodyRows.push(splitCells(lines[i]));
+            i++;
+          }
+          i--;
+          out.push(
+            `<div class="md-table-wrap"><table class="md-table"><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${bodyRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+          );
+          continue;
+        }
         const s = escapeHtml(ln);
-        if (/^###\s+/.test(ln)) return `<h3>${s.replace(/^###\s+/, "")}</h3>`;
-        if (/^##\s+/.test(ln)) return `<h2>${s.replace(/^##\s+/, "")}</h2>`;
-        if (/^#\s+/.test(ln)) return `<h1>${s.replace(/^#\s+/, "")}</h1>`;
-        if (/^>\s?/.test(ln)) return `<blockquote>${s.replace(/^&gt;\s?/, "")}</blockquote>`;
-        if (/^---+$/.test(ln.trim())) return `<hr style="border:none;border-top:1px solid rgba(15,20,32,0.16);margin:10px 0;"/>`;
-        let fmt = s
-          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-          .replace(/`([^`]+)`/g, "<code>$1</code>")
-          .replace(/\|\|([^|]+)\|\|/g, (_, inner) => {
-            const mask = "█".repeat(Math.max(4, Math.min(18, inner.length)));
-            return `<span class="redact-block" data-raw="${escapeAttr(inner)}" data-mask="${mask}" data-revealed="0" title="タップで復号開示">${mask}</span>`;
-          })
-          .replace(/\[\[([^\]]+)\]\]/g, (_, target) => {
-            return `<button type="button" class="resonance-link" data-reslink="${escapeAttr(target.trim())}">[[${target}]]</button>`;
-          })
-          .replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" target="_blank" rel="noopener noreferrer" style="color:var(--uv-ink);">$1</a>`);
-        return fmt ? `<p style="margin:3px 0;">${fmt}</p>` : `<div style="height:8px;"></div>`;
-      }).join("");
+        if (/^###\s+/.test(ln)) { out.push(`<h3>${formatInlineMd(s.replace(/^###\s+/, ""))}</h3>`); continue; }
+        if (/^##\s+/.test(ln)) { out.push(`<h2>${formatInlineMd(s.replace(/^##\s+/, ""))}</h2>`); continue; }
+        if (/^#\s+/.test(ln)) { out.push(`<h1>${formatInlineMd(s.replace(/^#\s+/, ""))}</h1>`); continue; }
+        if (/^>\s?/.test(ln)) { out.push(`<blockquote>${formatInlineMd(s.replace(/^&gt;\s?/, ""))}</blockquote>`); continue; }
+        if (/^---+$/.test(ln.trim())) { out.push(`<hr style="border:none;border-top:1px solid rgba(15,20,32,0.16);margin:10px 0;"/>`); continue; }
+        const fmt = formatInlineMd(s);
+        out.push(fmt ? `<p style="margin:3px 0;">${fmt}</p>` : `<div style="height:8px;"></div>`);
+      }
+      return out.join("");
     }
 
     function findCrossRefs(item) {
@@ -166,7 +195,16 @@
       });
 
       try { const cfg = JSON.parse(localStorage.getItem(GIST_CFG_KEY) || "{}"); dom.gistToken.value = cfg.token || ""; dom.gistId.value = cfg.id || ""; } catch (_) {}
+      const rTok = $("repoToken"), rSlug = $("repoSlug");
+      try { const rcfg = JSON.parse(localStorage.getItem("relict_repo_cfg_v1") || "{}"); if (rTok) rTok.value = rcfg.token || ""; if (rSlug) rSlug.value = rcfg.repo || ""; } catch (_) {}
       dom.gistToken.disabled = false;
+      if (rTok) rTok.disabled = false;
+      storage.getStorageStatus().then(st => {
+        const el = $("localStorageStatus");
+        if (!el) return;
+        const mCount = Array.from(state.vaultMap.values()).reduce((a, x) => a + (x.media || []).length, 0);
+        el.textContent = `STORAGE: ${st.persisted ? "PERSISTED (保護済)" : "TEMP (一時領域)"} · ${st.usageMB} MB USED · ${mCount} PHOTOS`;
+      });
       dom.prtsModal.classList.add("is-open");
       audio.playClick();
     }
@@ -241,7 +279,7 @@
 
     dom.btnPrtsMenu.addEventListener("click", openPrtsModal);
     dom.btnQuickSector.addEventListener("click", openPrtsModal);
-    const closePrtsModal = () => { dom.prtsModal.classList.remove("is-open"); dom.gistToken.disabled = true; };
+    const closePrtsModal = () => { dom.prtsModal.classList.remove("is-open"); dom.gistToken.disabled = true; const rTok = $("repoToken"); if (rTok) rTok.disabled = true; };
     dom.btnClosePrts.addEventListener("click", closePrtsModal);
     dom.prtsModal.addEventListener("click", e => { if (e.target === dom.prtsModal) closePrtsModal(); });
     dom.btnAudio.addEventListener("click", toggleAudio);
@@ -262,6 +300,198 @@
       const blob = new Blob([md], { type: "text/markdown" });
       const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = "relict-athenaeum-export.md"; a.click(); URL.revokeObjectURL(u);
       showToast("ATHENAEUM Markdown を書き出しました");
+    });
+
+    // Local Storage Persistence & Full Local Backup (with Original High-Res Photos)
+    $("btnPersistStorage")?.addEventListener("click", async () => {
+      const ok = await storage.requestPersistence();
+      const st = await storage.getStorageStatus();
+      const el = $("localStorageStatus");
+      if (el) {
+        const mCount = Array.from(state.vaultMap.values()).reduce((a, x) => a + (x.media || []).length, 0);
+        el.textContent = `STORAGE: ${st.persisted ? "PERSISTED (保護済)" : "TEMP (一時領域)"} · ${st.usageMB} MB USED · ${mCount} PHOTOS`;
+      }
+      showToast(ok ? "端末ローカル領域を永続保護しました" : "ホーム画面追加(PWA)後に再試行してください");
+    });
+
+    $("btnFullBackupExport")?.addEventListener("click", async () => {
+      showToast("原画込みバックアップを生成中...");
+      const specimens = Array.from(state.vaultMap.values());
+      const mediaPayload = {};
+      for (const sp of specimens) {
+        for (const m of (sp.media || [])) {
+          const du = await storage.loadMediaDataUrl(m.id);
+          if (du) mediaPayload[m.id] = du;
+        }
+      }
+      const bundle = {
+        format: "RELICT-0-FULL-ARCHIVE-V1",
+        exported_at: new Date().toISOString(),
+        specimens,
+        media: mediaPayload
+      };
+      const blob = new Blob([JSON.stringify(bundle)], { type: "application/json" });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = u;
+      a.download = `relict-0-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(u);
+      showToast(`完全バックアップ保存完了（標本${specimens.length}件・原画${Object.keys(mediaPayload).length}枚）`);
+    });
+
+    $("btnFullBackupImport")?.addEventListener("click", () => $("vaultBackupInput")?.click());
+    $("vaultBackupInput")?.addEventListener("change", async () => {
+      const inp = $("vaultBackupInput");
+      const f = inp?.files?.[0];
+      if (!f) return;
+      try {
+        const text = await f.text();
+        const data = JSON.parse(text);
+        const list = Array.isArray(data) ? data : (Array.isArray(data.specimens) ? data.specimens : []);
+        if (!list.length) throw new Error("NO_SPECIMENS");
+        const mediaMap = (data && typeof data.media === "object" && data.media) ? data.media : {};
+        for (const [mid, dataUrl] of Object.entries(mediaMap)) {
+          try {
+            const res = await fetch(dataUrl);
+            const blob = await res.blob();
+            await storage.saveMedia(mid, blob);
+          } catch (_) {
+            await storage.saveMedia(mid, dataUrl);
+          }
+        }
+        state.vaultMap.clear();
+        const secSet = new Set(["SEC-01"]);
+        for (const raw of list) {
+          const it = normalizeSpecimen(raw);
+          secSet.add(it.sector);
+          state.vaultMap.set(it.key, it);
+          await storage.saveSpecimen(it);
+        }
+        state.sectors = Array.from(secSet).sort();
+        await recalculateChain();
+        renderAll();
+        closePrtsModal();
+        showToast(`バックアップを復元しました（標本${list.length}件・原画${Object.keys(mediaMap).length}枚）`);
+      } catch (_) {
+        showToast("バックアップ復元エラー（ファイル形式を確認）");
+      }
+      inp.value = "";
+    });
+
+    // Private GitHub Repository Sync (Incremental Original Media + Vault JSON)
+    function toBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    function fromBase64Utf8(b64) {
+      const bin = atob(b64.replace(/\s/g, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+    async function ghPutFile(repo, token, path, contentBase64, msg) {
+      let sha = undefined;
+      const head = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+        headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
+      });
+      if (head.ok) { const j = await head.json(); sha = j.sha; }
+      const put = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+        method: "PUT",
+        headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg, content: contentBase64, ...(sha ? { sha } : {}) })
+      });
+      if (!put.ok) throw new Error(`PUT ${path} ${put.status}`);
+    }
+
+    $("btnRepoPush")?.addEventListener("click", async () => {
+      const token = ($("repoToken")?.value || "").trim(), repo = ($("repoSlug")?.value || "").trim();
+      if (!token || !repo || !repo.includes("/")) { showToast("Token と owner/repo を入力してください"); return; }
+      try { localStorage.setItem("relict_repo_cfg_v1", JSON.stringify({ token, repo })); } catch (_) {}
+      try {
+        showToast("Private Repo へ同期送信中...");
+        const specimens = Array.from(state.vaultMap.values());
+        let uploaded = 0;
+        const existingMedia = new Set();
+        const listRes = await fetch(`https://api.github.com/repos/${repo}/contents/media`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
+        });
+        if (listRes.ok) {
+          const arr = await listRes.json();
+          if (Array.isArray(arr)) arr.forEach(f => existingMedia.add(f.name));
+        }
+        for (const sp of specimens) {
+          for (const m of (sp.media || [])) {
+            const fname = `${m.id}.txt`;
+            if (existingMedia.has(fname)) continue;
+            const du = await storage.loadMediaDataUrl(m.id);
+            if (!du) continue;
+            await ghPutFile(repo, token, `media/${fname}`, toBase64Utf8(du), `sync media ${m.id}`);
+            uploaded++;
+          }
+        }
+        await ghPutFile(repo, token, "relict-vault.json", toBase64Utf8(JSON.stringify(specimens, null, 2)), "sync relict-vault.json");
+        showToast(`Repo 同期完了（標本${specimens.length}件・新規原画${uploaded}枚）`);
+      } catch (_) {
+        showToast("Repo送信エラー（Token権限 repo / リポジトリ名を確認）");
+      }
+    });
+
+    $("btnRepoPull")?.addEventListener("click", async () => {
+      const token = ($("repoToken")?.value || "").trim(), repo = ($("repoSlug")?.value || "").trim();
+      if (!token || !repo || !repo.includes("/")) { showToast("Token と owner/repo を入力してください"); return; }
+      try { localStorage.setItem("relict_repo_cfg_v1", JSON.stringify({ token, repo })); } catch (_) {}
+      try {
+        showToast("Private Repo から同期取得中...");
+        const res = await fetch(`https://api.github.com/repos/${repo}/contents/relict-vault.json`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
+        });
+        if (!res.ok) throw new Error();
+        const meta = await res.json();
+        const arr = JSON.parse(fromBase64Utf8(meta.content || ""));
+        state.vaultMap.clear();
+        const secSet = new Set(["SEC-01"]);
+        let downloaded = 0;
+        for (const raw of arr) {
+          const it = normalizeSpecimen(raw);
+          secSet.add(it.sector);
+          state.vaultMap.set(it.key, it);
+          await storage.saveSpecimen(it);
+          for (const m of (it.media || [])) {
+            const exists = await storage.loadMedia(m.id);
+            if (exists) continue;
+            const mRes = await fetch(`https://api.github.com/repos/${repo}/contents/media/${m.id}.txt`, {
+              headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
+            });
+            if (!mRes.ok) continue;
+            const mMeta = await mRes.json();
+            let dataUrl = "";
+            if (mMeta.content) dataUrl = fromBase64Utf8(mMeta.content);
+            else if (mMeta.download_url) {
+              const rawRes = await fetch(mMeta.download_url, { headers: { Authorization: `token ${token}` } });
+              if (rawRes.ok) dataUrl = await rawRes.text();
+            }
+            if (dataUrl) {
+              try {
+                const bRes = await fetch(dataUrl);
+                await storage.saveMedia(m.id, await bRes.blob());
+              } catch (_) {
+                await storage.saveMedia(m.id, dataUrl);
+              }
+              downloaded++;
+            }
+          }
+        }
+        state.sectors = Array.from(secSet).sort();
+        await recalculateChain();
+        renderAll();
+        closePrtsModal();
+        showToast(`Repo 同期完了（標本${arr.length}件・新規原画${downloaded}枚取得）`);
+      } catch (_) {
+        showToast("Repo取得エラー（Token / owner/repo を確認）");
+      }
     });
 
     dom.btnGistPush.addEventListener("click", async () => {
@@ -425,28 +655,75 @@
     });
 
     dom.photoFileInput.addEventListener("change", () => {
-      const f = dom.photoFileInput.files?.[0], item = state.activeKey ? state.vaultMap.get(state.activeKey) : null;
-      if (f && item) attachImageFile(item, f);
+      const files = dom.photoFileInput.files, item = state.activeKey ? state.vaultMap.get(state.activeKey) : null;
+      if (files && files.length && item) attachImageFiles(item, files);
       dom.photoFileInput.value = "";
     });
     window.addEventListener("paste", e => {
       if (!dom.chamberModal.classList.contains("is-open") || !state.activeKey) return;
+      const imgs = [];
       for (const clip of (e.clipboardData?.items || [])) {
         if (clip.type.startsWith("image/")) {
-          const f = clip.getAsFile(), item = state.vaultMap.get(state.activeKey);
-          if (f && item) { e.preventDefault(); attachImageFile(item, f); }
-          break;
+          const f = clip.getAsFile();
+          if (f) imgs.push(f);
         }
       }
+      const item = state.vaultMap.get(state.activeKey);
+      if (imgs.length && item) { e.preventDefault(); attachImageFiles(item, imgs); }
     });
-    dom.lightboxModal.addEventListener("click", () => dom.lightboxModal.classList.remove("is-open"));
+
+    // Multi-Photo Lightbox with Next/Prev + Swipe + Keyboard
+    let lbList = [], lbIdx = 0, lbTouchX = null;
+    function renderLightboxFrame() {
+      const m = lbList[lbIdx];
+      if (!m) return;
+      const src = state.mediaCache.get(m.id) || m.thumb_webp || "";
+      dom.lightboxImg.src = src;
+      const c = $("lightboxCounter"), cap = $("lightboxCaption");
+      if (c) c.textContent = `${String(lbIdx + 1).padStart(2, "0")} / ${String(lbList.length).padStart(2, "0")}`;
+      if (cap) cap.textContent = m.caption || "OPTICAL PLATE";
+      const multi = lbList.length > 1;
+      const prevBtn = $("lightboxPrev"), nextBtn = $("lightboxNext");
+      if (prevBtn) prevBtn.hidden = !multi;
+      if (nextBtn) nextBtn.hidden = !multi;
+    }
+    function openLightbox(mediaArr, startIdx = 0) {
+      lbList = Array.isArray(mediaArr) ? mediaArr : [];
+      if (!lbList.length) return;
+      lbIdx = Math.max(0, Math.min(startIdx, lbList.length - 1));
+      renderLightboxFrame();
+      dom.lightboxModal.classList.add("is-open");
+    }
+    function stepLightbox(delta) {
+      if (lbList.length <= 1) return;
+      lbIdx = (lbIdx + delta + lbList.length) % lbList.length;
+      audio.playClick();
+      renderLightboxFrame();
+    }
+    $("lightboxPrev")?.addEventListener("click", e => { e.stopPropagation(); stepLightbox(-1); });
+    $("lightboxNext")?.addEventListener("click", e => { e.stopPropagation(); stepLightbox(1); });
+    $("lightboxClose")?.addEventListener("click", e => { e.stopPropagation(); dom.lightboxModal.classList.remove("is-open"); });
+    dom.lightboxModal.addEventListener("click", e => {
+      if (e.target === dom.lightboxModal || e.target === dom.lightboxImg) dom.lightboxModal.classList.remove("is-open");
+    });
+    dom.lightboxModal.addEventListener("touchstart", e => { lbTouchX = e.touches?.[0]?.clientX ?? null; }, { passive: true });
+    dom.lightboxModal.addEventListener("touchend", e => {
+      if (lbTouchX === null) return;
+      const dx = (e.changedTouches?.[0]?.clientX ?? lbTouchX) - lbTouchX;
+      lbTouchX = null;
+      if (Math.abs(dx) > 42) stepLightbox(dx < 0 ? 1 : -1);
+    }, { passive: true });
 
     window.addEventListener("keydown", e => {
       const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
+      if (dom.lightboxModal.classList.contains("is-open")) {
+        if (e.key === "ArrowLeft") { e.preventDefault(); stepLightbox(-1); return; }
+        if (e.key === "ArrowRight") { e.preventDefault(); stepLightbox(1); return; }
+      }
       if (e.key === "Escape") {
         if (dom.lightboxModal.classList.contains("is-open")) dom.lightboxModal.classList.remove("is-open");
         else if (dom.sheetSeal.classList.contains("is-open")) closeSealSheet();
-        else if (dom.prtsModal.classList.contains("is-open")) dom.prtsModal.classList.remove("is-open");
+        else if (dom.prtsModal.classList.contains("is-open")) closePrtsModal();
         else if (dom.ingestModal.classList.contains("is-open")) dom.ingestModal.classList.remove("is-open");
         else if (dom.exportModal.classList.contains("is-open")) dom.exportModal.classList.remove("is-open");
         else if (dom.searchDrawer.classList.contains("is-open")) toggleDrawer(false);
@@ -487,6 +764,7 @@
       }, 22000);
 
       await storage.open();
+      storage.requestPersistence().catch(() => {});
       const loaded = await storage.loadAll();
       const list = loaded.length ? loaded.map(normalizeSpecimen) : buildDefaultSpecimens().map(normalizeSpecimen);
 
