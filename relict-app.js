@@ -199,12 +199,19 @@
       try { const rcfg = JSON.parse(localStorage.getItem("relict_repo_cfg_v1") || "{}"); if (rTok) rTok.value = rcfg.token || ""; if (rSlug) rSlug.value = rcfg.repo || ""; } catch (_) {}
       dom.gistToken.disabled = false;
       if (rTok) rTok.disabled = false;
-      storage.getStorageStatus().then(st => {
+      const updateLocalStorageLabel = st => {
         const el = $("localStorageStatus");
         if (!el) return;
         const mCount = Array.from(state.vaultMap.values()).reduce((a, x) => a + (x.media || []).length, 0);
-        el.textContent = `STORAGE: ${st.persisted ? "PERSISTED (保護済)" : "TEMP (一時領域)"} · ${st.usageMB} MB USED · ${mCount} PHOTOS`;
-      });
+        const modeTxt = st?.persisted ? "PERSISTED (保護済)" : (st?.backend === "LOCAL_FALLBACK" ? "FALLBACK" : "LOCAL (IndexedDB)");
+        const mbTxt = (st && typeof st.usageMB === "number") ? `${st.usageMB} MB USED` : "LOCAL READY";
+        el.textContent = `STORAGE: ${modeTxt} · ${mbTxt} · ${mCount} PHOTOS`;
+      };
+      if (typeof storage.getStorageStatus === "function") {
+        storage.getStorageStatus().then(updateLocalStorageLabel).catch(() => updateLocalStorageLabel(null));
+      } else {
+        updateLocalStorageLabel(null);
+      }
       dom.prtsModal.classList.add("is-open");
       audio.playClick();
     }
@@ -304,14 +311,17 @@
 
     // Local Storage Persistence & Full Local Backup (with Original High-Res Photos)
     $("btnPersistStorage")?.addEventListener("click", async () => {
-      const ok = await storage.requestPersistence();
-      const st = await storage.getStorageStatus();
       const el = $("localStorageStatus");
+      if (el) el.textContent = "STORAGE: REQUESTING PERSISTENCE...";
+      const ok = typeof storage.requestPersistence === "function" ? await storage.requestPersistence() : false;
+      const st = typeof storage.getStorageStatus === "function" ? await storage.getStorageStatus() : null;
       if (el) {
         const mCount = Array.from(state.vaultMap.values()).reduce((a, x) => a + (x.media || []).length, 0);
-        el.textContent = `STORAGE: ${st.persisted ? "PERSISTED (保護済)" : "TEMP (一時領域)"} · ${st.usageMB} MB USED · ${mCount} PHOTOS`;
+        const modeTxt = (ok || st?.persisted) ? "PERSISTED (保護済)" : "LOCAL (IndexedDB)";
+        const mbTxt = (st && typeof st.usageMB === "number") ? `${st.usageMB} MB USED` : "LOCAL READY";
+        el.textContent = `STORAGE: ${modeTxt} · ${mbTxt} · ${mCount} PHOTOS`;
       }
-      showToast(ok ? "端末ローカル領域を永続保護しました" : "ホーム画面追加(PWA)後に再試行してください");
+      showToast(ok ? "端末ローカル領域を永続保護しました" : "ブラウザ方針により自動管理中（ローカル保存は有効です）");
     });
 
     $("btnFullBackupExport")?.addEventListener("click", async () => {
@@ -793,6 +803,8 @@
     // Register Offline PWA Service Worker (GitHub Pages Flat-Root)
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
       });
     }

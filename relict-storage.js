@@ -163,22 +163,36 @@
           } catch (_) { res([]); }
         }), [], 1200);
       }
+      _raceTimeout(promise, fallbackVal, ms = 900) {
+        return new Promise(resolve => {
+          let done = false;
+          const t = window.setTimeout(() => { if (!done) { done = true; resolve(fallbackVal); } }, ms);
+          Promise.resolve(promise).then(
+            v => { if (!done) { done = true; window.clearTimeout(t); resolve(v); } },
+            () => { if (!done) { done = true; window.clearTimeout(t); resolve(fallbackVal); } }
+          );
+        });
+      }
       async requestPersistence() {
         try {
-          if (navigator.storage && navigator.storage.persist) {
-            return await navigator.storage.persist();
+          if (navigator.storage && typeof navigator.storage.persist === "function") {
+            return Boolean(await this._raceTimeout(navigator.storage.persist(), false, 1500));
           }
         } catch (_) {}
         return false;
       }
       async getStorageStatus() {
-        const out = { persisted: false, usageMB: 0, quotaMB: 0, supported: Boolean(navigator.storage) };
+        const out = { persisted: false, usageMB: null, quotaMB: 0, supported: Boolean(navigator.storage), backend: (this.useFallback || !this.db) ? "LOCAL_FALLBACK" : "INDEXED_DB" };
         try {
-          if (navigator.storage?.persisted) out.persisted = await navigator.storage.persisted();
-          if (navigator.storage?.estimate) {
-            const est = await navigator.storage.estimate();
-            out.usageMB = Number(((est.usage || 0) / (1024 * 1024)).toFixed(2));
-            out.quotaMB = Number(((est.quota || 0) / (1024 * 1024)).toFixed(0));
+          if (navigator.storage && typeof navigator.storage.persisted === "function") {
+            out.persisted = Boolean(await this._raceTimeout(navigator.storage.persisted(), false, 900));
+          }
+          if (navigator.storage && typeof navigator.storage.estimate === "function") {
+            const est = await this._raceTimeout(navigator.storage.estimate(), null, 900);
+            if (est && typeof est.usage === "number") {
+              out.usageMB = Number((est.usage / (1024 * 1024)).toFixed(2));
+              out.quotaMB = Number(((est.quota || 0) / (1024 * 1024)).toFixed(0));
+            }
           }
         } catch (_) {}
         return out;
