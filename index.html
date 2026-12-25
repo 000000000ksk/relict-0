@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PROJECT HYPERBOREA // RELICT-0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Inter:wght@200;300;400;500&family=JetBrains+Mono:wght@100;200;300;400&family=Jost:wght@100;200;300;400;500&family=Noto+Serif+JP:wght@700;900&family=Reenie+Beanie&family=Shippori+Mincho:wght@400;600;800&display=swap" rel="stylesheet" />
+    <meta name="theme-color" content="#f7f9fc" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="RELICT-0" />
+  <meta name="description" content="PROJECT HYPERBOREA // RELICT-0 — Svalbard 78°14'N / -18.4°C Cryogenic Cultural Archive Terminal" />
+  <meta property="og:title" content="PROJECT HYPERBOREA // RELICT-0" />
+  <meta property="og:description" content="スヴァールバル低温文化保存庫アーカイブ端末（50-BAY / 標本プレート / SHA-256 / Private Gist同期）" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./ogp-card.png" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./relict-theme.css" />
+  <link rel="stylesheet" href="./relict-layout.css" />
+</head>
+<body>
+  <!-- 0. PRTS Boot Sequence (0.65s Skippable) -->
+  <div id="bootOverlay" class="boot-overlay" role="dialog" aria-label="RELICT-0 起動">
+    <div class="boot-prts-lockup">
+      <div class="boot-prts-word">
+        <span class="boot-prts-main">RELICT-0</span>
+        <span class="boot-prts-sub">SYNTHESIZE ARCHIVE</span>
+        <span class="boot-prts-thin">ANALYSIS OS</span>
+      </div>
+      <div class="boot-slash-box" style="border:none;background:transparent;" aria-hidden="true"><svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true"><polygon points="3,34 20,7 41,15 41,34" fill="#121620"/><polygon points="20,7 25.5,34 20.5,34 16.8,12.5" fill="#d5dade"/><rect x="28.5" y="19.5" width="8.5" height="2.6" fill="#ffffff"/><rect x="28.5" y="24.5" width="5.8" height="2.6" fill="#6c4cf5"/></svg></div>
+      <div class="boot-auth">
+        <span class="boot-auth-sm">ADMINISTRATOR</span>
+        <span class="boot-auth-md">AUTHORITY</span>
+        <span class="boot-auth-lg">ALice</span>
+      </div>
+    </div>
+    <div class="boot-log">
+      <div class="boot-line" data-boot="0">&gt; DIALING RELICT-0 // SVALBARD 78°14'N · -18.4°C</div>
+      <div class="boot-line" data-boot="1">&gt; GOV_LINK: DISCONNECTED (ORPHANED SECTOR)</div>
+      <div class="boot-line" data-boot="2">&gt; mount /Archive/Legacy/ice --unit RELICT-0</div>
+      <div class="boot-line" data-boot="3">&gt; <strong>[<span class="uv">A</span>]rchive.[<span class="uv">L</span>]egacy.[<span class="uv">ice</span>] : ONLINE.</strong></div>
+      <div class="boot-line" id="bootChainLine" data-boot="4">&gt; <span class="uv">CHAIN INTEGRITY: VERIFYING...</span></div>
+      <div class="boot-skip">TAP ANYWHERE TO SKIP</div>
+    </div>
+  </div>
+
+  <!-- Main Shell -->
+  <div class="app-shell">
+    <!-- Top PRTS Bar (44px) -->
+    <header class="hud-top">
+      <button id="btnPrtsMenu" class="prts-trigger" type="button" title="PRTS 管理・同期・セクター">
+        <span class="prts-mark" aria-hidden="true"><svg class="hb-emblem" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="2,18 11,4 22,8 22,18" fill="#121620"/><polygon points="11,4 14,18 11.2,18 9.2,7.2" fill="#ffffff"/><rect x="15.5" y="10.5" width="4.5" height="1.6" fill="#ffffff"/><rect x="15.5" y="13.5" width="3.2" height="1.6" fill="#6c4cf5"/></svg></span>
+        <span class="prts-brand-col">
+          <span class="prts-brand-main">RELICT-0</span>
+          <span class="prts-brand-sub hide-sm">SYNTHESIZE ARCHIVE OS</span>
+        </span>
+      </button>
+
+      <div class="hud-center">
+        <button id="btnQuickSector" class="sector-pill" type="button" title="セクター切替">SEC-01</button>
+        <span class="hide-sm">78°14'N · -18.4°C</span>
+      </div>
+
+      <div class="hud-right">
+        <span class="alice-vital" id="topVital">
+          <span class="ext-led" title="EXT_LINK: ONE-WAY OBSERVER"></span>
+          <strong>ALice</strong>
+          <span class="hide-sm">// 62bpm</span>
+        </span>
+        <button id="btnAudio" class="hud-icon-btn" type="button" title="音響切替">
+          <svg class="ico" viewBox="0 0 16 16"><path d="M3 6h3l4-3v10l-4-3H3z"/><path id="audioWave" d="M12.5 5.5a3.5 3.5 0 0 1 0 5" opacity="0.25"/></svg>
+          <span class="hide-sm">AUDIO</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Cryo-Chamber with Living Small-Hex Bedrock Canvas -->
+    <main id="vaultChamber" class="vault-chamber">
+      <!-- High-Density 3D Small Hexagonal Bedrock (Ripples on Touch, Search, Salvage) -->
+      <canvas id="hexBedrockCanvas" aria-hidden="true"></canvas>
+      <div class="chamber-vignette" aria-hidden="true"></div>
+
+      <!-- Reactive Cryptographic Binary / JCA Pulse Veil -->
+      <pre id="cryptoPulseVeil" class="crypto-pulse-veil" aria-hidden="true"></pre>
+
+      <!-- VIEW 1: Translucent Skeleton Cassettes Rack (Default) -->
+      <section id="paneRack" class="view-pane is-active" aria-label="標本カセット保管庫">
+        <div id="rackGrid" class="rack-grid"></div>
+      </section>
+
+      <!-- VIEW 2: 50-Bay 2D Spatial Pan Matrix (BAY A-01..J-05) -->
+      <section id="paneBay" class="view-pane bay-pane" aria-label="50区画2D保管庫">
+        <div id="bayMatrix" class="bay-matrix"></div>
+      </section>
+
+      <!-- Zero-Result State -->
+      <div id="emptyState" class="empty-state">
+        <div class="empty-box">
+          <div style="font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:0.14em;color:var(--uv-ink);">MATCH_COUNT: 0000</div>
+          <div style="font-size:12px;color:var(--prts-sub);">現在の条件に一致する標本がありません。</div>
+          <button id="btnResetEmpty" class="prts-btn prts-btn--dark" type="button">条件をすべて解除</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Arknights 3-Block Floating Dock (Zero Truncation on Mobile, Clean 2-Way Vault/Bay Toggle) -->
+    <div class="floating-dock-wrap">
+      <div class="floating-dock">
+        <!-- Block 1: Pure White = SEARCH -->
+        <div id="dockSearch" class="ak-block ak-block--white" role="button" tabindex="0" aria-label="検索と絞り込み">
+          <div class="ak-head-row">
+            <span id="dockSearchJp" class="ak-jp">検索</span>
+            <span id="dockSearchCount" class="ak-badge" style="display:none;">0</span>
+          </div>
+          <span id="dockSearchEn" class="ak-en">SEARCH // FILTER</span>
+          <button id="btnDockClear" class="ak-clear-btn" type="button" title="絞り込み解除">×</button>
+        </div>
+
+        <!-- Block 2: Vivid Ice-Cyan = NEW // SALVAGE -->
+        <button id="dockNew" class="ak-block ak-block--cyan" type="button" title="新規記録 (N)">
+          <div class="ak-head-row">
+            <span class="ak-jp">記録</span>
+            <svg class="ico" viewBox="0 0 16 16" style="width:14px;height:14px;"><path d="M8 3v10M3 8h10"/></svg>
+          </div>
+          <span class="ak-en">SALVAGE</span>
+        </button>
+
+        <!-- Block 3: Translucent Slate = RACK ⇄ 50-BAY -->
+        <button id="dockView" class="ak-block ak-block--slate" type="button" title="標本ラックと50区画を切替">
+          <div class="ak-head-row">
+            <span id="dockViewJp" class="ak-jp">区画</span>
+          </div>
+          <span id="dockViewEn" class="ak-en">50-BAY</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Telemetry Strip -->
+    <footer class="hud-bottom">
+      <span id="hudCoords" class="hud-coords">SEC-01 · 08 RELICS · VERIFIED</span>
+      <span id="hudComment" class="hud-comment">ALice · 62bpm · UV_ARRAY NOMINAL</span>
+    </footer>
+  </div>
+
+  <!-- 3D Extraction Chamber: Translucent SIDE A Shell ⇄ Archival Quartz SIDE B Writer -->
+  <div id="chamberModal" class="chamber-modal" role="dialog" aria-modal="true" aria-label="標本カセット観察・執筆室">
+    <div class="flip-scene">
+      <div id="flipCard" class="flip-card">
+        <!-- SIDE A: Full-Scale Translucent Quartz Skeleton Shell -->
+        <section class="cassette-face face-side-a" aria-label="SIDE A カセット表表紙">
+          <div id="frostVeilA" class="frost-veil"></div>
+          <header class="hardware-bar">
+            <button class="hw-store-btn" type="button" data-store-cassette>‹ STORE</button>
+            <span id="sideACode" class="hw-mid-code">#LT-02026.0042-C7A9</span>
+            <button id="btnFlipToB" class="hw-latch-btn" type="button" title="SIDE B（記録面）へ反転"><span class="hw-rail-seg is-on"><span class="hw-rail-dot"></span>A</span><span class="hw-rail-seg">B · MEMO</span></button>
+          </header>
+          <div class="side-a-stage">
+            <img id="sideAMathBg" class="side-a-math-bg" alt="" aria-hidden="true" />
+            <div id="sideAContent" class="side-a-content"></div>
+          </div>
+        </section>
+
+        <!-- SIDE B: Illuminated Quartz-Plate Manuscript Writer -->
+        <section class="cassette-face face-side-b" aria-label="SIDE B 記録・編集面">
+          <div id="frostVeilB" class="frost-veil"></div>
+          <header class="hardware-bar">
+            <button class="hw-store-btn" type="button" data-store-cassette>‹ STORE</button>
+            <span id="sideBCode" class="hw-mid-code">#LT-02026.0042-C7A9</span>
+            <button id="btnFlipToA" class="hw-latch-btn" type="button" title="SIDE A（表表紙）へ反転"><span class="hw-rail-seg">A · SHELL</span><span class="hw-rail-seg is-on"><span class="hw-rail-dot"></span>B</span></button>
+          </header>
+
+          <!-- Dark Anodized PRTS Instrument Console Rail -->
+          <div class="folio-rail">
+            <button id="toolTask" class="folio-tool" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11"/><path d="M5 8l2 2 4-4"/></svg><span>TASK</span></button>
+            <button id="toolPhoto" class="folio-tool" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10"/><circle cx="6" cy="6.5" r="1.2"/><path d="M2.5 11.5l3.2-3 2.5 2.2 2.3-2 3 2.8"/></svg><span>PHOTO</span></button>
+            <button id="toolSeal" class="folio-tool" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span>SEAL</span></button>
+            <button id="toolPin" class="folio-tool" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3 2.9.8 4.2L8 11.4 4.2 13.4l.8-4.2-3-2.9 4.2-.5z"/></svg><span id="toolPinLabel">PIN</span></button>
+            <button id="toolExport" class="folio-tool" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.5M5 5.5L8 2.5l3 3M3 10.5v3h10v-3"/></svg><span>OUT</span></button>
+            <button id="toolDelete" class="folio-tool folio-tool--danger" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg><span>DEL</span></button>
+          </div>
+
+          <div class="side-b-scroll">
+            <div id="sideBInner" class="side-b-inner"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Search & Filter Drawer -->
+  <div id="drawerBackdrop" class="backdrop"></div>
+  <section id="searchDrawer" class="search-drawer" role="dialog" aria-label="検索・絞り込み">
+    <div class="drawer-inner">
+      <div>
+        <div class="drawer-label">
+          <span>QUERY // 複数語AND・-除外対応</span>
+          <span id="drawerCount">0 件一致</span>
+        </div>
+        <div class="slit-row">
+          <span style="font-family:var(--font-mono);color:var(--uv-ink);font-weight:600;">&gt;</span>
+          <input id="searchInput" class="slit-input" type="text" placeholder="表題・本文・タグ・規格コードで検索..." autocomplete="off" />
+          <button id="btnClearQuery" class="slit-clear" type="button">×</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="drawer-label"><span>DOMAIN // アカシック6分類</span></div>
+        <div id="drawerDomains" class="dom-grid"></div>
+      </div>
+
+      <div>
+        <div class="drawer-label"><span>TAGS // タップで切替</span></div>
+        <div id="drawerTags" class="tag-cloud"></div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="btn-group">
+          <button type="button" class="chip-btn" data-attr="media">画像あり</button>
+          <button type="button" class="chip-btn" data-attr="todo">未完了タスク</button>
+          <button type="button" class="chip-btn" data-attr="pinned">ピン留め</button>
+          <button type="button" class="chip-btn" data-attr="sealed">暗号・時限</button>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="chip-btn is-active" data-sort="updated">更新順</button>
+          <button type="button" class="chip-btn" data-sort="created">新着順</button>
+          <button type="button" class="chip-btn" data-sort="bay">区画順</button>
+          <button type="button" class="chip-btn" data-sort="title">表題順</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <button id="btnResetDrawer" class="prts-btn" type="button">RESET ALL</button>
+        <button id="btnCloseDrawer" class="prts-btn prts-btn--dark" type="button">結果を見る</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Seal Bottom Sheet -->
+  <div id="sheetBackdrop" class="sheet-backdrop"></div>
+  <section id="sheetSeal" class="bottom-sheet" role="dialog" aria-label="封印設定">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <span>APOCRYPHA // AES-256-GCM &amp; TIME-LOCK</span>
+        <button class="hud-icon-btn" type="button" id="btnCloseSealSheet">CLOSE</button>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--prts-sub);">パスフレーズ暗号化 (PBKDF2-SHA256 + AES-256-GCM)</div>
+      <div class="seal-row">
+        <input id="sealPassIn" class="seal-input" type="password" placeholder="暗号化パスフレーズ..." />
+        <button id="btnDoAes" class="prts-btn prts-btn--dark" type="button">暗号化封印</button>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--prts-sub);margin-top:4px;">時限封印 (TIME-LOCK)</div>
+      <div class="seal-row">
+        <input id="sealTimeIn" class="seal-input" type="datetime-local" />
+        <button id="btnDoTime" class="prts-btn" type="button">時限封印</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRTS Administrator / System / Sector / Gist Sync Modal -->
+  <div id="prtsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="PRTS システム管理">
+    <div class="modal-panel">
+      <div class="prts-modal-banner">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="prts-mark" aria-hidden="true"><svg class="hb-emblem" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="2,18 11,4 22,8 22,18" fill="#121620"/><polygon points="11,4 14,18 11.2,18 9.2,7.2" fill="#ffffff"/><rect x="15.5" y="10.5" width="4.5" height="1.6" fill="#ffffff"/><rect x="15.5" y="13.5" width="3.2" height="1.6" fill="#6c4cf5"/></svg></span>
+          <div>
+            <div style="font-family:var(--font-display);font-size:14px;font-weight:500;letter-spacing:0.18em;color:#111622;">PRTS // RELICT-0</div>
+            <div style="font-family:var(--font-mono);font-size:8px;letter-spacing:0.14em;color:var(--prts-sub);">ADMINISTRATOR AUTHORITY · ALice</div>
+          </div>
+        </div>
+        <button id="btnClosePrts" class="prts-btn" type="button">CLOSE</button>
+      </div>
+
+      <div id="settingsStats" class="stat-box"></div>
+
+      <div>
+        <div class="drawer-label"><span>SECTORS // 保管セクター (各50区画)</span></div>
+        <div id="prtsSectorList" class="sector-list"></div>
+      </div>
+
+      <div class="btn-group">
+        <button id="btnSetAudio" class="prts-btn" type="button">AUDIO: OFF</button>
+        <button id="btnSetRandom" class="prts-btn" type="button">◇ ランダム抽出</button>
+        <button id="btnOpenIngest" class="prts-btn" type="button">+ INGEST</button>
+        <button id="btnExportJson" class="prts-btn" type="button">JSON 書出</button>
+        <button id="btnExportMd" class="prts-btn" type="button">ATHENAEUM MD</button>
+      </div>
+
+      <div style="border-top:1px solid var(--line-hud);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;color:var(--prts-sub);">PRIVATE GIST SYNC (relict-vault.json)</div>
+        <input id="gistToken" class="seal-input" type="password" placeholder="GitHub Personal Access Token (gist)" />
+        <input id="gistId" class="seal-input" type="text" placeholder="Gist ID" />
+        <div class="btn-group">
+          <button id="btnGistPush" class="prts-btn prts-btn--dark" type="button">Gist へ送信</button>
+          <button id="btnGistPull" class="prts-btn" type="button">Gist から取得</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ingest Modal -->
+  <div id="ingestModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="外部データ取込">
+    <div class="modal-panel">
+      <div class="sheet-head">
+        <span>INGEST // INCOMING STREAM</span>
+        <button id="btnCloseIngest" class="prts-btn" type="button">CLOSE</button>
+      </div>
+      <textarea id="ingestInput" class="ingest-ta" placeholder="テキスト・URL・relict-vault.json を貼り付け..."></textarea>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btnDoIngest" class="prts-btn prts-btn--dark" type="button">SALVAGE して格納 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Archival Output / Save / Print / Snapshot Modal -->
+  <div id="exportModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="標本出力・保存・印刷">
+    <div class="modal-panel">
+      <div class="sheet-head">
+        <span>OUTPUT // ARCHIVAL SAVE &amp; PRINT</span>
+        <button id="btnCloseExport" class="prts-btn" type="button">CLOSE</button>
+      </div>
+      <div class="btn-group">
+        <button id="btnExpMdMode" class="prts-btn" type="button">Markdown</button>
+        <button id="btnExpTxtMode" class="prts-btn" type="button">Plain TXT</button>
+        <button id="btnExpJsonMode" class="prts-btn" type="button">JSON</button>
+        <button id="btnExpHtmlMode" class="prts-btn" type="button">HTML書面</button>
+      </div>
+      <textarea id="exportOut" class="ingest-ta" readonly></textarea>
+      <div class="btn-group" style="justify-content:space-between;">
+        <div class="btn-group">
+          <button id="btnExpClone" class="prts-btn" type="button">複製 CLONE</button>
+          <button id="btnExpSnap" class="prts-btn" type="button">版保存 SNAP</button>
+        </div>
+        <div class="btn-group">
+          <button id="btnExpPrint" class="prts-btn" type="button">印刷 / PDF</button>
+          <button id="btnExpDownload" class="prts-btn" type="button">ファイル保存</button>
+          <button id="btnCopyExport" class="prts-btn prts-btn--dark" type="button">コピー</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <article id="printDossier" aria-hidden="true"></article>
+
+  <!-- Lightbox, Salvage Pulse, File Picker & Toast -->
+  <div id="lightboxModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="拡大画像">
+    <img id="lightboxImg" class="lightbox-img" src="" alt="拡大標本画像" />
+  </div>
+  <div id="salvageScan" class="salvage-scan" aria-hidden="true">
+    <div class="salvage-strip">OVERRIDE // SALVAGED BY ALice</div>
+  </div>
+  <input id="photoFileInput" type="file" accept="image/*" style="display:none;" />
+  <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
+
+    <script src="./relict-bedrock.js" defer></script>
+  <script src="./relict-core.js" defer></script>
+  <script src="./relict-crypto.js" defer></script>
+  <script src="./relict-storage.js" defer></script>
+  <script src="./relict-alice-audio.js" defer></script>
+  <script src="./relict-vault.js" defer></script>
+  <script src="./relict-cassette.js" defer></script>
+  <script src="./relict-app.js" defer></script>
+</body>
+</html>

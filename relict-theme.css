@@ -1,0 +1,176 @@
+/* PROJECT HYPERBOREA // RELICT-0 — Theme Tokens & Base Reset (v2.9) */
+/* =========================================================================
+       1. DESIGN TOKENS — SVALBARD BEDROCK × LIVING SMALL-HEX CANVAS × QUARTZ SHELL
+       ========================================================================= */
+    :root {
+      /* Svalbard Cold Architectural Ground */
+      --bg-bedrock: #bfc7d1;
+      --prts-grey: #d5dade;
+      --prts-ink: #0b0e14;
+      --prts-sub: #3b4458;
+      --prts-dim: #646e84;
+
+      /* Sterile Quartz & White */
+      --pure-white: #ffffff;
+      --sterile-surface: #f7f9fc;
+      --quartz-edge: rgba(255, 255, 255, 0.92);
+
+      /* WILLE Diffused UV Preservation Light (Crevices & Optical Edge Only) */
+      --uv-core: #6c4cf5;
+      --uv-ink: #4626c8;
+      --uv-crevice: rgba(108, 76, 245, 0.28);
+      --uv-glow: rgba(108, 76, 245, 0.42);
+
+      /* Single Vivid Primary Action Accent (Arknights SCOUT Ice-Cyan) */
+      --cyan-action: #009fe3;
+      --cyan-hi: #00b4ff;
+
+      /* 3-Tier Hairline Hierarchy */
+      --line-grid: rgba(15, 20, 32, 0.06);
+      --line-hud: rgba(15, 20, 32, 0.16);
+      --line-edge: rgba(15, 20, 32, 0.30);
+
+      /* 6 Akashic Domains (LT / VN / SN / AR / EP / AP per relict-dev spec) */
+      --dom-LT: #1d63ff;
+      --dom-VN: #00a8d6;
+      --dom-SN: #7c4dff;
+      --dom-AR: #161d2e;
+      --dom-EP: #e68a00;
+      --dom-AP: #8f1d2c; /* Austere Obsidian-Crimson — zero tacky hazard stripes */
+
+      /* 3-Layer Strict Typography */
+      --font-serif: "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-display: "Jost", "Inter", "Helvetica Neue", sans-serif;
+      --font-sans: "Inter", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      --font-scrawl: "Reenie Beanie", "Caveat", "Bradley Hand", "Segoe Print", cursive;
+
+      --radius: 0px;
+      --hud-h: 44px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-bedrock);
+      color: var(--prts-ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      border-radius: var(--radius);
+    }
+
+    svg.ico {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      stroke-width: 1.4;
+      fill: none;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       2. PRTS BOOT SEQUENCE (FLAT #d5dade GREY × STARK BLACK, 0.65s SKIPPABLE)
+       ========================================================================= */
+    .boot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: var(--prts-grey);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: pointer;
+      transition: opacity 220ms linear, visibility 220ms;
+    }
+    .boot-overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .boot-prts-lockup {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .boot-prts-word {
+      display: flex;
+      flex-direction: column;
+      border-top: 1.5px solid var(--prts-ink);
+      border-bottom: 1.5px solid var(--prts-ink);
+      padding: 5px 0;
+      line-height: 1;
+    }
+    .boot-prts-main { font-size: clamp(26px, 6vw, 40px); font-weight: 800; letter-spacing: -0.04em; }
+    .boot-prts-sub { font-family: var(--font-mono); font-size: 8px; font-weight: 600; letter-spacing: 0.16em; margin-top: 2px; }
+    .boot-prts-thin { font-size: clamp(12px, 2.8vw, 17px); font-weight: 300; letter-spacing: 0.14em; margin-top: 3px; }
+    .boot-slash-box {
+      width: 50px;
+      height: 50px;
+      border: 2.5px solid var(--prts-ink);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      line-height: 1;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    .boot-auth { display: flex; flex-direction: column; gap: 2px; line-height: 1.05; }
+    .boot-auth-sm { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; }
+    .boot-auth-md { font-size: 15px; font-weight: 300; letter-spacing: 0.1em; }
+    .boot-auth-lg { font-size: 19px; font-weight: 800; letter-spacing: 0.04em; }
+
+    .boot-log {
+      width: 100%;
+      max-width: 460px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--prts-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      border-top: 1px solid var(--line-hud);
+      padding-top: 12px;
+    }
+    .boot-line { opacity: 0; transform: translateY(2px); transition: opacity 60ms linear, transform 60ms linear; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .boot-line.is-visible { opacity: 1; transform: translateY(0); }
+    .boot-line strong { color: var(--prts-ink); }
+    .boot-line .uv { color: var(--uv-ink); font-weight: 600; }
+    .boot-skip { margin-top: 8px; font-size: 8.5px; color: var(--prts-dim); letter-spacing: 0.18em; }
+
+    /* =========================================================================
+       3. APP SHELL & TOP PRTS BAR (44px, ZERO WRAP)
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      overflow: hidden;
+      background: var(--bg-bedrock);
+    }

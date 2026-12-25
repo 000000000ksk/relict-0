@@ -1,0 +1,1776 @@
+/* PROJECT HYPERBOREA // RELICT-0 — Cleanroom Layout, 50-BAY, Glass Plate & Print (v2.9) */
+.hud-top {
+      height: var(--hud-h);
+      flex-shrink: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 max(12px, env(safe-area-inset-right, 12px)) 0 max(12px, env(safe-area-inset-left, 12px));
+      background: rgba(252, 253, 255, 0.82);
+      border-bottom: 1px solid rgba(15, 20, 32, 0.06);
+      box-shadow: 0 4px 20px rgba(18, 24, 38, 0.05);
+      white-space: nowrap;
+      z-index: 120;
+    }
+    .prts-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 4px 0 2px;
+      border: none;
+      cursor: pointer;
+      color: var(--prts-ink);
+    }
+    .prts-trigger:hover { opacity: 0.74; }
+    .prts-mark {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .prts-brand-col { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
+    .prts-brand-main { font-family: var(--font-display); font-size: 13px; font-weight: 300; letter-spacing: 0.22em; color: var(--prts-ink); }
+    .prts-brand-sub { font-family: var(--font-mono); font-size: 7px; font-weight: 300; letter-spacing: 0.20em; color: var(--prts-dim); margin-top: 2px; }
+
+    .hud-center {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      color: var(--prts-dim);
+      font-variant-numeric: tabular-nums;
+    }
+    .sector-pill {
+      position: relative;
+      height: 28px;
+      padding: 0 14px;
+      border: none;
+      border-left: 1px solid rgba(15, 20, 32, 0.18);
+      border-right: 1px solid rgba(15, 20, 32, 0.18);
+      border-bottom: 2px solid var(--uv-core);
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: none;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.20em;
+      color: var(--prts-ink);
+      cursor: pointer;
+      transition: background-color 120ms linear, color 120ms linear;
+    }
+    .sector-pill:hover { background: var(--prts-ink); color: #ffffff; }
+
+    .hud-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .alice-vital {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      color: var(--prts-sub);
+      font-variant-numeric: tabular-nums;
+    }
+    .alice-vital strong { color: var(--prts-ink); font-weight: 600; }
+    .ext-led {
+      width: 6px;
+      height: 6px;
+      background: var(--uv-core);
+      box-shadow: 0 0 8px var(--uv-glow);
+      animation: ledPulse 3.2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes ledPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .hud-icon-btn {
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--prts-sub);
+      cursor: pointer;
+    }
+    .hud-icon-btn:hover { color: var(--prts-ink); background: rgba(15, 20, 32, 0.06); }
+    .hud-icon-btn.is-active { color: var(--uv-ink); border-color: rgba(108, 76, 245, 0.4); background: rgba(108, 76, 245, 0.08); font-weight: 600; }
+
+    /* =========================================================================
+       4. LIVING SMALL-HEX BEDROCK CHAMBER (TERRA EXPLORATION RIPPLE CANVAS)
+       ========================================================================= */
+    .vault-chamber {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #aeb6c2;
+    }
+    .vault-chamber.is-jolting { animation: railJolt 90ms linear; }
+    @keyframes railJolt {
+      0% { transform: translate3d(0, 0, 0); }
+      35% { transform: translate3d(0, 2px, 0); }
+      70% { transform: translate3d(0, -1px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /* High-Density 3D Small Hexagonal Bedrock Canvas (Reacts with Waves to Touch & UI) */
+    #hexBedrockCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Deep Svalbard Vignette + Subtle Perimeter WILLE UV Seepage */
+    .chamber-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      box-shadow:
+        inset 0 24px 56px rgba(16, 22, 36, 0.18),
+        inset 0 -76px 96px rgba(16, 22, 36, 0.28),
+        inset 0 0 80px rgba(108, 76, 245, 0.10);
+    }
+
+    /* Reactive Cryptographic Binary Pulse Veil (Appears Only During Live Computation) */
+    .crypto-pulse-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 280ms linear;
+      padding: 16px 20px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1.7;
+      letter-spacing: 0.08em;
+      color: rgba(14, 24, 48, 0.34);
+      white-space: pre;
+      overflow: hidden;
+      user-select: none;
+      background: linear-gradient(180deg, rgba(108, 76, 245, 0.08) 0%, transparent 50%, rgba(0, 159, 227, 0.07) 100%);
+    }
+    .crypto-pulse-veil.is-pulsing { opacity: 1; }
+
+    .view-pane {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: none;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(15, 20, 32, 0.28) transparent;
+    }
+    .view-pane.is-active { display: block; }
+
+    /* =========================================================================
+       5. SLIM TRANSLUCENT SKELETON CASSETTES (1 : 1.58, GENUINE GLASS DEPTH)
+       ========================================================================= */
+    .rack-grid {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 14px 156px 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(174px, 1fr));
+      gap: 16px;
+    }
+
+    /* Translucent Quartz / Polycarbonate Skeleton Cassette (Zero backdrop-filter) */
+    .cassette {
+      position: relative;
+      aspect-ratio: 1 / 1.52;
+      min-height: 248px;
+      contain: layout style;
+      border-radius: var(--radius);
+      border: none;
+      /* Ultra-translucent clear quartz glass shell — maximum crystalline clarity */
+      background: linear-gradient(
+        148deg,
+        rgba(255, 255, 255, 0.62) 0%,
+        rgba(246, 249, 255, 0.34) 50%,
+        rgba(236, 242, 252, 0.48) 100%
+      );
+      /* Optical crystalline quartz rim — zero muddy block shadows or wireframe borders */
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        inset 1px 0 0 rgba(255, 255, 255, 0.88),
+        inset 0 -1px 0 rgba(108, 76, 245, 0.16),
+        0 10px 28px rgba(18, 26, 46, 0.08),
+        0 2px 14px rgba(108, 76, 245, 0.09);
+      display: flex;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 120ms linear, box-shadow 160ms linear;
+    }
+    .cassette:hover, .cassette:focus-visible {
+      outline: none;
+      transform: translate3d(0, -4px, 0);
+      border-color: var(--uv-core);
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 14px 34px rgba(18, 26, 46, 0.11),
+        0 4px 24px rgba(108, 76, 245, 0.20);
+    }
+    .cassette.is-acking {
+      border-color: var(--uv-core);
+      transform: translate3d(0, -8px, 0);
+      box-shadow: 0 0 0 2px var(--uv-glow), 0 18px 34px rgba(108, 76, 245, 0.32);
+    }
+
+    /* Diagonal Glass Specular Glint */
+    .cassette::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: linear-gradient(124deg, transparent 16%, rgba(255, 255, 255, 0.52) 23%, rgba(255, 255, 255, 0.12) 29%, transparent 35%);
+    }
+
+    /* Internal PCB Silver Traces, IC Chip & Gold Edge Connector (Visible Through Clear Shell!) */
+    .cassette-math-field {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      opacity: 0.78;
+      mix-blend-mode: multiply;
+      z-index: 1;
+    }
+
+    /* Thin Vivid Left Spine (Only Domain Color Accent) */
+    .cassette-spine {
+      width: 6px;
+      flex-shrink: 0;
+      z-index: 6;
+      position: relative;
+    }
+    .cassette-spine--AR {
+      background: var(--dom-AR);
+      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.5);
+    }
+    .cassette-spine--AP {
+      /* Austere Obsidian-Crimson Seal — zero tacky construction hazard stripes */
+      background: var(--dom-AP);
+      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .cassette-body {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 9px 14px 9px;
+      gap: 6px;
+    }
+
+    /* Top Engraved Serial + Bay Header */
+    .cassette-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      border-bottom: 1px solid rgba(15, 20, 32, 0.12);
+      padding-bottom: 4px;
+    }
+    .cassette-code {
+      font-family: var(--font-display);
+      font-size: 8.5px;
+      font-weight: 300;
+      letter-spacing: 0.1em;
+      color: rgba(15, 20, 32, 0.68);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .cassette-code-tail {
+      font-size: 7.5px;
+      font-weight: 400;
+      color: var(--prts-dim);
+      margin-left: 2px;
+    }
+    .cassette-bay {
+      font-family: var(--font-display);
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: rgba(15, 20, 32, 0.55);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* WILLE Seed Vault Matte-White Printed Index Window */
+    .cassette-window {
+      position: relative;
+      background: rgba(255, 255, 255, 0.84);
+      border: none;
+      padding: 9px 9px 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 4px 16px rgba(15, 20, 32, 0.06);
+    }
+    .cassette-dom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 7.5px;
+      letter-spacing: 0.1em;
+      color: var(--prts-dim);
+    }
+    .cassette-title {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      color: var(--prts-ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .cassette-excerpt {
+      font-size: 10.5px;
+      line-height: 1.44;
+      color: var(--prts-sub);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .cassette-tags {
+      display: flex;
+      gap: 5px;
+      overflow: hidden;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      color: var(--uv-ink);
+      margin-top: 2px;
+    }
+
+    /* Austere Cryogenic Seal Veil (For AES-GCM / Time-Lock — Zero Red Stripes) */
+    .cassette-seal-veil {
+      margin-top: 4px;
+      padding: 6px 8px;
+      background: rgba(143, 29, 44, 0.045);
+      border: none;
+      border-left: 2px solid var(--dom-AP);
+      border-radius: 0;
+      font-family: var(--font-mono);
+      font-weight: 300;
+      font-size: 7.5px;
+      letter-spacing: 0.08em;
+      color: var(--dom-AP);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .cassette-seal-bits {
+      font-size: 7px;
+      color: rgba(15, 20, 32, 0.42);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    /* PIN FRONT Tilted Sticker Photo on Translucent Shell */
+    /* Optical Microscope Specimen Slide (Preparat) Cover Mount */
+    .cassette-sticker {
+      position: relative;
+      margin-top: auto;
+      align-self: flex-end;
+      width: 86%;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.90) 0%, rgba(242, 246, 255, 0.76) 58%, rgba(235, 232, 255, 0.72) 100%);
+      padding: 14px 4px 4px 4px;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 1px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 0 0 1px rgba(108, 76, 245, 0.12),
+        0 4px 14px rgba(15, 23, 42, 0.08);
+      z-index: 5;
+      overflow: hidden;
+    }
+    .cassette-sticker.is-stack {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        3px 3px 0 rgba(255, 255, 255, 0.94),
+        4px 4px 0 rgba(15, 23, 42, 0.18),
+        6px 6px 0 rgba(242, 245, 255, 0.92),
+        7px 7px 0 rgba(108, 76, 245, 0.24);
+    }
+    /* Frosted Glass Slide Etched Header Band */
+    .cassette-sticker::before {
+      content: "SLIDE // OPT";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      padding: 0 5px;
+      display: flex;
+      align-items: center;
+      background: rgba(246, 248, 253, 0.92);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+      font-family: var(--font-mono);
+      font-size: 6px;
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      color: rgba(15, 23, 42, 0.52);
+      z-index: 6;
+    }
+    /* Coverslip Optical Specular Sheen Overlay */
+    .cassette-sticker::after {
+      content: "";
+      position: absolute;
+      inset: 12px 4px 4px 4px;
+      pointer-events: none;
+      background: linear-gradient(125deg, rgba(255, 255, 255, 0.30) 0%, transparent 42%, rgba(108, 76, 245, 0.06) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      z-index: 7;
+    }
+    .cassette-sticker-count {
+      position: absolute;
+      top: 1px;
+      right: 4px;
+      padding: 0 3px;
+      background: #1b2230;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-weight: 300;
+      font-size: 6.5px;
+      line-height: 10px;
+      letter-spacing: 0.10em;
+      z-index: 8;
+    }
+    .cassette-sticker img {
+      position: relative;
+      width: 100%;
+      height: auto;
+      max-height: 92px;
+      object-fit: contain;
+      display: block;
+      background: rgba(240, 244, 252, 0.78);
+      z-index: 5;
+    }
+    /* SIDE A Multi-Photo Optical Contact-Sheet Strip */
+    .side-a-contact-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 0 2px;
+      border-top: 1px solid rgba(15, 20, 32, 0.10);
+      margin-top: 4px;
+    }
+    .side-a-thumb {
+      position: relative;
+      flex: 0 0 54px;
+      height: 40px;
+      padding: 2px;
+      background: rgba(244, 247, 252, 0.9);
+      border: 1px solid transparent;
+      border-bottom: 2px solid rgba(15, 20, 32, 0.16);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .side-a-thumb.is-selected { border-bottom-color: var(--uv-core); background: #ffffff; }
+    .side-a-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .side-a-thumb-idx {
+      position: absolute; bottom: 1px; right: 2px;
+      font-family: var(--font-mono); font-size: 6.5px; color: #fff;
+      background: rgba(13, 18, 28, 0.78); padding: 0 2px;
+    }
+
+    /* ALice's Organic Margin Scrawl on Shell (Only ~55% of Cassettes, Never Uniform) */
+    .cassette-scrawl {
+      margin-top: auto;
+      font-family: var(--font-scrawl);
+      font-size: 13.5px;
+      font-style: italic;
+      line-height: 1.18;
+      color: rgba(20, 26, 42, 0.82);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      padding: 2px 2px 0 2px;
+    }
+    .cassette-scrawl del { opacity: 0.5; margin-right: 3px; }
+
+    
+
+    /* =========================================================================
+       6. VIEW 2: 50-BAY 2D SPATIAL PAN MATRIX (A-01..J-05 OVER LIVING HEX FLOOR)
+       ========================================================================= */
+    .bay-pane { cursor: grab; }
+    .bay-pane.is-dragging { cursor: grabbing; user-select: none; }
+    .bay-matrix {
+      display: grid;
+      grid-template-columns: repeat(10, 174px);
+      grid-template-rows: repeat(5, 252px);
+      gap: 14px;
+      padding: 20px 44px 136px 20px;
+      width: max-content;
+    }
+    .bay-slot { position: relative; display: flex; align-items: stretch; justify-content: stretch; }
+    .bay-slot.is-dimmed { opacity: 0.22; }
+    .bay-slot.is-match .cassette { border-color: var(--uv-core); box-shadow: 0 0 0 2px var(--uv-glow), 0 12px 28px rgba(108, 76, 245, 0.28); }
+    .bay-empty {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background:
+        linear-gradient(to right, rgba(20, 24, 34, 0.38) 8px, transparent 8px) 0 0 / 100% 2px no-repeat,
+        linear-gradient(to left, rgba(20, 24, 34, 0.38) 8px, transparent 8px) 100% 100% / 100% 2px no-repeat,
+        linear-gradient(to bottom, rgba(20, 24, 34, 0.38) 8px, transparent 8px) 0 0 / 2px 100% no-repeat,
+        linear-gradient(to top, rgba(20, 24, 34, 0.38) 8px, transparent 8px) 100% 100% / 2px 100% no-repeat,
+        rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      transition: background-color 120ms linear;
+    }
+    .bay-empty:hover {
+      background-color: rgba(255, 255, 255, 0.42);
+    }
+    .bay-empty__cross { font-family: var(--font-mono); font-size: 14px; color: rgba(15, 20, 32, 0.34); }
+    .bay-empty__coord { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.12em; color: rgba(15, 20, 32, 0.46); font-variant-numeric: tabular-nums; }
+    .bay-empty:hover .bay-empty__cross, .bay-empty:hover .bay-empty__coord { color: var(--uv-ink); }
+
+    /* =========================================================================
+       7. ARKNIGHTS 3-BLOCK FLOATING DOCK (ZERO TRUNCATION EVEN ON 360px MOBILE)
+       ========================================================================= */
+    .floating-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(36px, calc(env(safe-area-inset-bottom, 8px) + 30px));
+      z-index: 95;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      padding: 0 10px;
+    }
+    .floating-dock {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 640px;
+      display: grid;
+      grid-template-columns: 1.3fr 1.05fr 0.9fr;
+      gap: 0;
+      align-items: stretch;
+      background: rgba(252, 253, 255, 0.94);
+      border-top: 1px solid rgba(15, 20, 32, 0.22);
+      border-bottom: 1px solid rgba(15, 20, 32, 0.14);
+      box-shadow: 0 -2px 24px rgba(108, 76, 245, 0.06);
+      border-radius: 0;
+    }
+
+    .ak-block {
+      position: relative;
+      min-height: 50px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background-color 120ms linear, color 120ms linear;
+    }
+    .ak-block:active { opacity: 0.84; }
+
+    .ak-block--white {
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--prts-ink);
+      border-right: 1px solid rgba(15, 20, 32, 0.14);
+    }
+    .ak-block--white:hover { background: #ffffff; }
+    .ak-block--white.has-filter { box-shadow: inset 3px 0 0 var(--uv-core); }
+
+    .ak-block--cyan {
+      background: #0d121c;
+      color: #ffffff;
+      border-bottom: 2px solid var(--uv-core);
+    }
+    .ak-block--cyan:hover { background: #182032; }
+
+    .ak-block--slate {
+      background: rgba(242, 245, 251, 0.96);
+      color: var(--prts-ink);
+      border-left: 1px solid rgba(15, 20, 32, 0.14);
+    }
+    .ak-block--slate:hover { background: #ffffff; }
+
+    .ak-head-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .ak-jp { font-family: var(--font-serif); font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+    .ak-en { font-family: var(--font-mono); font-size: 8px; font-weight: 400; letter-spacing: 0.1em; opacity: 0.78; white-space: nowrap; }
+    .ak-badge { font-family: var(--font-mono); font-size: 8.5px; font-weight: 600; padding: 1px 5px; background: var(--uv-core); color: #ffffff; font-variant-numeric: tabular-nums; }
+    .ak-clear-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--line-hud);
+      background: var(--sterile-surface);
+      color: var(--prts-ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 4;
+    }
+    .ak-clear-btn.is-visible { display: inline-flex; }
+
+    /* =========================================================================
+       8. 3D EXTRACTION CHAMBER (SIDE A TRANSLUCENT SHELL ⇄ SIDE B QUARTZ WRITER)
+       ========================================================================= */
+    .chamber-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 260;
+      background: rgba(16, 22, 34, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(12px, env(safe-area-inset-top, 12px)) 10px max(12px, env(safe-area-inset-bottom, 12px)) 10px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 180ms linear, visibility 180ms;
+    }
+    .chamber-modal.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .flip-scene {
+      width: min(760px, 100%);
+      height: min(88dvh, 840px);
+      perspective: 1800px;
+      position: relative;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .flip-card.is-side-b { transform: rotateY(180deg); }
+    .flip-card.is-side-b .face-side-a { pointer-events: none; visibility: hidden; }
+    .flip-card:not(.is-side-b) .face-side-b { pointer-events: none; visibility: hidden; }
+    /* Settled flat mode: restores 100% native touch scrolling on Android WebView */
+    .flip-card.is-settled {
+      transform-style: flat;
+      transition: none;
+      transform: none !important;
+    }
+    .flip-card.is-settled.is-side-b .face-side-a { display: none; }
+    .flip-card.is-settled.is-side-b .face-side-b { transform: none !important; visibility: visible; pointer-events: auto; }
+    .flip-card.is-settled:not(.is-side-b) .face-side-b { display: none; }
+    .flip-card.is-settled:not(.is-side-b) .face-side-a { transform: none !important; visibility: visible; pointer-events: auto; }
+
+    .cassette-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      /* Physical 2mm Quartz Glass Chassis Thickness & Optical Edge */
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        inset 1px 0 0 rgba(255, 255, 255, 0.9),
+        inset 0 -2px 0 rgba(108, 76, 245, 0.24),
+        4px 6px 0 rgba(24, 30, 44, 0.36),
+        0 24px 64px rgba(10, 14, 24, 0.42),
+        0 0 36px rgba(108, 76, 245, 0.16);
+    }
+
+    /* SIDE A: Full-Scale Translucent Quartz Skeleton Shell Inspection */
+    .face-side-a {
+      background: linear-gradient(150deg, rgba(250, 252, 255, 0.92) 0%, rgba(232, 239, 250, 0.84) 55%, rgba(220, 229, 244, 0.88) 100%);
+    }
+
+    /* SIDE B: Illuminated Quartz-Plate Archival Manuscript Workspace */
+    .face-side-b {
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, #fafcff 0%, #ffffff 18%, #f8fafd 100%);
+    }
+
+    /* Frost Sublimation Overlay (360ms clearing on extraction) */
+    .frost-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(232, 240, 252, 0.88) 0%, rgba(210, 224, 244, 0.96) 100%);
+      opacity: 0;
+      transition: opacity 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .frost-veil.is-frosted { opacity: 1; transition: none; }
+
+    /* Integrated Corner Hardware Latch Bar (Top-Left ← STORE, Top-Right Chamfered ↻ FLIP) */
+    .hardware-bar {
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 10px 0 0;
+      background: #e9edf3;
+      border-bottom: none;
+      box-shadow: inset 0 -1px 0 rgba(15, 20, 32, 0.08);
+      font-family: var(--font-display);
+      z-index: 12;
+      white-space: nowrap;
+    }
+    .hw-store-btn {
+      height: 48px;
+      padding: 0 14px 0 12px;
+      border: none;
+      border-left: 3px solid #141822;
+      background: transparent;
+      font-family: var(--font-display);
+      font-size: 10px;
+      font-weight: 300;
+      letter-spacing: 0.2em;
+      color: #141822;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 120ms linear, border-color 120ms linear;
+    }
+    .hw-store-btn:hover { background: rgba(15, 20, 32, 0.06); border-left-color: var(--uv-core); }
+
+    .hw-mid-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: rgba(15, 20, 32, 0.54);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tactile Recessed Dual-Rail Mechanical Flip Switch [ A | B ] */
+    .hw-latch-btn {
+      height: 30px;
+      padding: 3px;
+      border: none;
+      background: #d5dce6;
+      box-shadow: inset 0 1px 3px rgba(15, 20, 32, 0.16);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .hw-rail-seg {
+      height: 24px;
+      padding: 0 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-display);
+      font-size: 9px;
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      color: rgba(15, 20, 32, 0.48);
+      transition: background-color 140ms linear, color 140ms linear;
+    }
+    .hw-rail-seg.is-on {
+      background: #ffffff;
+      color: #141822;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(15, 20, 32, 0.12);
+    }
+    .hw-rail-dot {
+      width: 5px;
+      height: 5px;
+      background: currentColor;
+      opacity: 0.28;
+    }
+    .hw-rail-seg.is-on .hw-rail-dot {
+      background: var(--uv-core);
+      opacity: 1;
+      box-shadow: 0 0 6px rgba(108, 76, 245, 0.7);
+    }
+
+    /* SIDE A Inspection Stage */
+    .side-a-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      padding: 18px clamp(14px, 4.5vw, 40px) 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .side-a-math-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      opacity: 0.56;
+      mix-blend-mode: multiply;
+      z-index: 0;
+    }
+    .side-a-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 580px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .wille-index-plate {
+      background: rgba(255, 255, 255, 0.86);
+      border: none;
+      border-left: 3px solid var(--dom-LT);
+      padding: 16px 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px rgba(18, 26, 46, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wille-plate-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--prts-dim);
+      font-variant-numeric: tabular-nums;
+    }
+    .wille-plate-title {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 5vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.24;
+      color: var(--prts-ink);
+    }
+    .wille-plate-excerpt {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--prts-sub);
+      white-space: pre-wrap;
+    }
+
+    /* SIDE B: Archival Quartz Manuscript Instrument Strip + Writing Bed */
+    .folio-rail {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0;
+      padding: 0 4px;
+      background: #f3f6fa;
+      border-bottom: none;
+      box-shadow: inset 0 -1px 0 rgba(15, 20, 32, 0.08);
+      z-index: 8;
+    }
+    .folio-tool {
+      position: relative;
+      height: 36px;
+      padding: 0 2px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-display);
+      font-size: 8.5px;
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      color: rgba(18, 24, 38, 0.66);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background-color 110ms linear, color 110ms linear;
+    }
+    .folio-tool + .folio-tool::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 11px;
+      bottom: 11px;
+      width: 1px;
+      background: rgba(15, 20, 32, 0.12);
+    }
+    .folio-tool svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 1.9; opacity: 0.72; flex-shrink: 0; }
+    .folio-tool:hover { background: rgba(15, 20, 32, 0.045); color: #121620; }
+    .folio-tool.is-active {
+      background: rgba(108, 76, 245, 0.08);
+      color: var(--uv-ink);
+      box-shadow: inset 0 -2.5px 0 var(--uv-core);
+    }
+    .folio-tool--danger { color: rgba(143, 29, 44, 0.78); }
+    .folio-tool--danger:hover { background: rgba(143, 29, 44, 0.08); color: var(--dom-AP); }
+
+    .side-b-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      padding: 14px clamp(14px, 4.5vw, 40px) 96px;
+      background-image:
+        linear-gradient(to right, rgba(15, 20, 32, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 20, 32, 0.032) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .side-b-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Direct Domain Selector Strip Inside SIDE B */
+    .inline-domain-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0;
+      border-bottom: 1px solid rgba(15, 20, 32, 0.16);
+      margin-top: -2px;
+    }
+    .idom-btn {
+      position: relative;
+      height: 38px;
+      padding: 3px 2px 5px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: rgba(15, 20, 32, 0.44);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: color 120ms linear, background-color 120ms linear;
+    }
+    .idom-btn:hover { color: var(--prts-ink); background: rgba(15, 20, 32, 0.03); }
+    .idom-kanji { font-family: var(--font-serif); font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; line-height: 1; }
+    .idom-sub { font-family: var(--font-display); font-size: 7.5px; font-weight: 600; letter-spacing: 0.1em; opacity: 0.72; line-height: 1; }
+    .idom-btn.is-active {
+      color: var(--prts-ink);
+      background: rgba(15, 20, 32, 0.045);
+    }
+    .idom-btn.is-active .idom-sub { opacity: 1; }
+
+    /* Micro-Editorial Notepad Utility Strip (EDIT/READ, Undo/Redo, Find, Quick Insert) */
+    .util-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 0 6px;
+      border-bottom: 1px solid rgba(15, 20, 32, 0.08);
+      flex-wrap: wrap;
+    }
+    .util-grp { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+    .util-pill {
+      height: 24px;
+      padding: 0 7px;
+      border: none;
+      background: rgba(15, 20, 32, 0.04);
+      font-family: var(--font-display);
+      font-size: 8.5px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      color: rgba(15, 20, 32, 0.66);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: background-color 110ms linear, color 110ms linear;
+    }
+    .util-pill:hover { background: rgba(108, 76, 245, 0.10); color: var(--uv-ink); }
+    .util-pill.is-on { background: #141822; color: #ffffff; font-weight: 600; }
+    .util-meta {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      color: rgba(15, 20, 32, 0.48);
+      font-variant-numeric: tabular-nums;
+    }
+    .find-bar {
+      display: none;
+      grid-template-columns: 1fr 1fr auto auto;
+      gap: 6px;
+      padding: 8px 10px;
+      background: rgba(243, 246, 250, 0.92);
+      border-left: 2.5px solid var(--uv-core);
+    }
+    .find-bar.is-open { display: grid; }
+    .find-in {
+      height: 28px;
+      padding: 0 6px;
+      border: none;
+      border-bottom: 1px solid rgba(15, 20, 32, 0.22);
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      outline: none;
+      min-width: 0;
+    }
+    .find-in:focus { border-bottom-color: var(--uv-core); }
+    .md-preview {
+      min-height: 210px;
+      padding: 8px 4px;
+      font-size: 13.5px;
+      line-height: 1.82;
+      color: var(--prts-ink);
+    }
+    .md-preview h1, .md-preview h2, .md-preview h3 {
+      font-family: var(--font-serif);
+      font-weight: 800;
+      margin: 14px 0 6px;
+      border-bottom: 1px solid rgba(15, 20, 32, 0.10);
+      padding-bottom: 3px;
+    }
+    .md-preview blockquote {
+      margin: 8px 0;
+      padding: 4px 10px;
+      border-left: 2.5px solid var(--uv-core);
+      color: var(--prts-sub);
+      background: rgba(108, 76, 245, 0.04);
+    }
+    .md-preview code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: rgba(15, 20, 32, 0.06);
+      padding: 1px 4px;
+    }
+    .xref-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: rgba(108, 76, 245, 0.045);
+      border-left: 2.5px solid var(--uv-core);
+      font-family: var(--font-mono);
+      font-size: 9px;
+    }
+    .xref-chip {
+      border: none;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--uv-ink);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15, 20, 32, 0.08);
+    }
+    .xref-chip:hover { background: var(--uv-core); color: #ffffff; }
+    .snap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      background: rgba(15, 20, 32, 0.03);
+      font-family: var(--font-mono);
+      font-size: 9px;
+    }
+    .snap-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Dedicated Svalbard Archival A4 Print Dossier */
+    #printDossier { display: none; }
+    @media print {
+      body > *:not(#printDossier) { display: none !important; }
+      html, body { background: #ffffff !important; height: auto !important; overflow: visible !important; }
+      #printDossier {
+        display: block !important;
+        padding: 12mm 14mm;
+        color: #111520;
+        font-family: var(--font-sans);
+      }
+      .pd-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-top: 2.5px solid #111520;
+        border-bottom: 1px solid #111520;
+        padding: 10px 0 8px;
+        margin-bottom: 14px;
+      }
+      .pd-title { font-family: var(--font-serif); font-size: 22pt; font-weight: 800; margin: 10px 0 8px; }
+      .pd-meta { font-family: var(--font-mono); font-size: 8.5pt; color: #475266; margin-bottom: 14px; }
+      .pd-body { font-size: 10.5pt; line-height: 1.8; white-space: pre-wrap; margin-bottom: 18px; }
+      .pd-photos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
+      .pd-photos img { width: 100%; max-height: 75mm; object-fit: contain; border: 1px solid #d5dbe6; }
+      .pd-rosetta {
+        margin-top: 16px;
+        padding-top: 10px;
+        border-top: 1px dashed #8a95a8;
+        font-family: var(--font-mono);
+        font-size: 7.5pt;
+        color: #475266;
+        word-break: break-all;
+      }
+    }
+
+    /* Giant Heavy Mincho Title + Datum Rule */
+    .folio-title-wrap {
+      position: relative;
+      border-bottom: 1.5px solid var(--prts-ink);
+      padding-bottom: 8px;
+    }
+    .folio-title {
+      width: 100%;
+      border: none;
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 5vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.24;
+      color: var(--prts-ink);
+      outline: none;
+    }
+    .folio-title::placeholder { color: rgba(100, 110, 132, 0.42); font-weight: 700; }
+
+    /* Inline Tag Rail */
+    .lt-tag-rail { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--line-hud); }
+    .lt-tag-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .lt-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-bottom: 1.5px solid rgba(108, 76, 245, 0.42);
+      background: rgba(108, 76, 245, 0.06);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--uv-ink);
+    }
+    .lt-tag-rm { border: none; color: var(--prts-dim); font-size: 12px; cursor: pointer; padding: 0 2px; }
+    .lt-tag-trigger { border: none; border-bottom: 1px dashed var(--line-edge); padding: 2px 4px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.1em; color: var(--prts-dim); cursor: pointer; }
+    .lt-tag-trigger:hover { color: var(--uv-ink); border-bottom-color: var(--uv-core); }
+    .lt-tag-inline-in { width: 120px; border: none; border-bottom: 1.5px solid var(--uv-core); padding: 2px; font-family: var(--font-mono); font-size: 10.5px; outline: none; }
+    .lt-suggest-line { display: flex; align-items: center; gap: 8px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+    .lt-suggest-line::-webkit-scrollbar { display: none; }
+    .lt-suggest-btn { border: none; font-family: var(--font-mono); font-size: 9px; color: var(--prts-dim); cursor: pointer; }
+    .lt-suggest-btn:hover { color: var(--uv-ink); }
+
+    .toc-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 10px; background: var(--sterile-surface); border-left: 2px solid var(--uv-core); font-family: var(--font-mono); font-size: 9.5px; }
+    .toc-link { border: none; color: var(--prts-sub); cursor: pointer; }
+    .toc-link:hover { color: var(--uv-ink); }
+
+    /* Archival Microfiche Writing Bed (Framed with Survey Crosshairs & Live Fixity Telemetry) */
+    /* Hide legacy 6-button top rail (controls moved into collapsible META / TOOLS drawer) */
+    .folio-rail { display: none !important; }
+
+    /* ALice scrawl preserved cleanly beneath cover photos */
+    .cassette-scrawl--under-photo {
+      margin-top: 4px !important;
+      padding: 2px 5px;
+      background: rgba(255, 255, 255, 0.72);
+      border-left: 1.5px solid rgba(108, 76, 245, 0.32);
+      font-size: 11.5px !important;
+      -webkit-line-clamp: 1 !important;
+      z-index: 6;
+    }
+
+    /* 2-Row Compressed SIDE B Meta Row + Collapsible Drawer */
+    .folio-title { font-weight: 500 !important; padding: 8px 0 6px !important; }
+    .side-b-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      padding-bottom: 6px;
+    }
+    .meta-dom-badge {
+      flex-shrink: 0;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      background: rgba(15, 23, 42, 0.04);
+      border-left: 2px solid var(--uv-core);
+      color: #111622;
+      white-space: nowrap;
+    }
+    .meta-tags-scroll {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      white-space: nowrap;
+    }
+    .meta-tags-scroll::-webkit-scrollbar { display: none; }
+    .meta-drawer-toggle {
+      flex-shrink: 0;
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.85);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      color: var(--prts-sub);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .meta-drawer-toggle.is-open { background: #1b2230; color: #ffffff; border-color: #1b2230; }
+
+    .meta-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      background: rgba(248, 250, 254, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 2px;
+    }
+    .meta-drawer.is-open { display: flex; }
+    .meta-drawer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .mdraw-btn {
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: #111622;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mdraw-btn:hover { border-color: var(--uv-core); color: var(--uv-ink); }
+    .mdraw-btn.is-active { background: #1b2230; color: #ffffff; border-color: #1b2230; }
+    .mdraw-btn--danger { color: #8f1d2c; border-color: rgba(143, 29, 44, 0.28); }
+    .idom-kanji { font-family: var(--font-sans) !important; font-weight: 500 !important; font-size: 10.5px !important; }
+    .lt-suggest-line { display: flex; align-items: center; gap: 5px; overflow-x: auto; flex-wrap: nowrap !important; white-space: nowrap; scrollbar-width: none; }
+    .lt-suggest-line::-webkit-scrollbar { display: none; }
+
+    /* Hard Liquid Optical Glass Specimen Plate (Preparat) */
+    .writing-bed {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(244, 246, 255, 0.68) 55%, rgba(235, 232, 255, 0.58) 100%);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+      border-radius: 2px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      padding: 12px 12px 0 10px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 0 0 1px rgba(138, 108, 255, 0.10),
+        0 8px 24px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    .plate-specular {
+      position: absolute;
+      inset: -40%;
+      pointer-events: none;
+      background: linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, 0.42) 48%, rgba(138, 108, 255, 0.06) 53%, transparent 62%);
+      transform: translate3d(var(--sheen-x, 0%), 0, 0);
+      opacity: var(--sheen-o, 0.55);
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+      z-index: 0;
+    }
+    .writing-bed:focus-within .plate-specular { --sheen-x: 6%; --sheen-o: 0.82; }
+    .plate-clamp {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      line-height: 1;
+      color: rgba(15, 23, 42, 0.24);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .plate-clamp--tl { top: 3px; left: 4px; }
+    .plate-clamp--tr { top: 3px; right: 4px; }
+    .plate-clamp--bl { bottom: 35px; left: 4px; }
+    .plate-clamp--br { bottom: 35px; right: 4px; }
+
+    .bed-telemetry {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      font-family: var(--font-mono);
+      font-weight: 300;
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      color: var(--prts-dim);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .bed-telemetry > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bed-telemetry strong { color: var(--uv-ink); font-weight: 400; }
+
+    .manuscript-wrap {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
+      align-items: start;
+      min-height: 46dvh;
+    }
+    .manuscript-ruler {
+      display: flex;
+      flex-direction: column;
+      padding-top: 0;
+      font-family: var(--font-mono);
+      font-weight: 300;
+      font-size: 9px;
+      line-height: 28px;
+      color: rgba(15, 23, 42, 0.34);
+      text-align: right;
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+      border-right: 1px solid rgba(15, 23, 42, 0.08);
+      padding-right: 6px;
+    }
+    .ruler-ln {
+      display: block;
+      width: 100%;
+      height: 28px;
+      line-height: 28px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 300;
+      color: inherit;
+      text-align: right;
+      cursor: pointer;
+      transition: color 100ms linear;
+    }
+    .ruler-ln:hover, .ruler-ln:active { color: #5b4bff; }
+
+    .lt-body {
+      width: 100%;
+      min-height: 46dvh;
+      border: none;
+      outline: none;
+      resize: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        rgba(15, 23, 42, 0.045) 27px,
+        rgba(15, 23, 42, 0.045) 28px
+      );
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 28px;
+      color: #111622;
+      caret-color: #5b4bff;
+      overflow: hidden;
+    }
+
+    /* Plate Bottom Ultra-Thin Glass Action Bar (32px) */
+    .plate-action-bar {
+      position: relative;
+      z-index: 3;
+      margin: 10px -12px 0 -10px;
+      height: 32px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-top: 1px solid rgba(15, 23, 42, 0.10);
+      background: rgba(255, 255, 255, 0.66);
+    }
+    .plate-act-btn {
+      height: 100%;
+      border: none;
+      border-right: 1px solid rgba(15, 23, 42, 0.07);
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      color: #111622;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 110ms linear, color 110ms linear;
+    }
+    .plate-act-btn:last-child { border-right: none; }
+    .plate-act-btn:hover { background: rgba(91, 75, 255, 0.08); color: #5b4bff; }
+    .plate-act-btn.is-on { background: #1b2230; color: #ffffff; }
+
+    /* Redacted Blackout Block (||...|| in READ mode) */
+    .redact-block {
+      display: inline-block;
+      padding: 0 5px;
+      margin: 0 1px;
+      background: #141923;
+      color: #141923;
+      border-radius: 1px;
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 180ms linear, color 180ms linear;
+    }
+    .redact-block.is-scrambling { background: #1f2738; color: #9c8cff; }
+    .redact-block.is-revealed { background: rgba(91, 75, 255, 0.10); color: #111622; border-bottom: 1px solid rgba(91, 75, 255, 0.4); }
+
+    /* [[#ID]] Autocomplete Glass Popup & Clickable Resonance Links */
+    .link-suggest-pop {
+      position: relative;
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      margin-top: 4px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    .link-suggest-pop.is-open { display: flex; }
+    .link-suggest-item {
+      padding: 6px 10px;
+      border: none;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      background: transparent;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #111622;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .link-suggest-item:hover { background: rgba(91, 75, 255, 0.08); color: #5b4bff; }
+    .resonance-link {
+      border: none;
+      border-bottom: 1px solid rgba(91, 75, 255, 0.55);
+      background: rgba(91, 75, 255, 0.06);
+      color: #4626c8;
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+    .resonance-link:hover { background: rgba(91, 75, 255, 0.16); }
+
+    .checklist-box { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--sterile-surface); border-left: 2px solid var(--uv-core); }
+    .chk-row { border: none; text-align: left; display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; padding: 3px 0; }
+    .chk-row.is-done { color: var(--prts-dim); text-decoration: line-through; }
+    .chk-mark { width: 14px; height: 14px; border: 1px solid var(--line-edge); background: var(--pure-white); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; color: var(--uv-ink); flex-shrink: 0; }
+
+    .url-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .url-chip { padding: 3px 8px; border: 1px solid var(--line-hud); background: var(--sterile-surface); font-family: var(--font-mono); font-size: 9.5px; color: var(--dom-LT); text-decoration: none; }
+
+    /* Wide Photo Plates */
+    .media-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 10px; padding-bottom: 4px; scrollbar-width: thin; }
+    .media-grid > div { flex: 0 0 218px; max-width: 218px; }
+    .media-grid .media-img-box { max-height: 155px; }
+    .media-grid .media-img-box img { max-height: 155px; }
+    .media-grid .media-ctrl { flex-wrap: wrap; gap: 4px; }
+    .media-card--archive { border: none; background: rgba(247, 249, 253, 0.88); padding: 8px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 16px rgba(18, 26, 46, 0.04); display: flex; flex-direction: column; gap: 6px; }
+    .media-card--sticker { position: relative; background: linear-gradient(145deg, rgba(255, 255, 255, 0.90) 0%, rgba(242, 246, 255, 0.76) 100%); padding: 10px 8px 8px; border: 1px solid rgba(15, 23, 42, 0.16); border-radius: 1px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 0 0 1px rgba(108, 76, 245, 0.10), 0 6px 20px rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; gap: 6px; }
+    .sticker-tape { position: absolute; top: -5px; left: 50%; width: 32px; height: 7px; transform: translateX(-50%) rotate(-2deg); background: rgba(108, 76, 245, 0.14); border: none; }
+    .media-img-box { width: 100%; max-height: 360px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; background: rgba(242, 245, 251, 0.72); }
+    .media-img-box img { width: 100%; height: auto; max-height: 360px; object-fit: contain; display: block; }
+    .media-cap { width: 100%; border: none; border-bottom: 1px solid var(--line-grid); font-family: var(--font-mono); font-size: 9.5px; color: var(--prts-sub); padding: 2px 0; outline: none; }
+    .media-ctrl { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .mini-act { padding: 3px 6px; border: 1px solid var(--line-hud); background: var(--pure-white); font-family: var(--font-mono); font-size: 8.5px; color: var(--prts-sub); cursor: pointer; white-space: nowrap; }
+    .mini-act.is-active { border-color: var(--uv-core); color: var(--uv-ink); font-weight: 600; }
+
+    /* Biobank Satin Cryo-Label */
+    .biobank-cryo-label {
+      position: relative;
+      align-self: flex-start;
+      max-width: 100%;
+      padding: 8px 26px 8px 12px;
+      background: linear-gradient(90deg, #f3f5f9 0%, #ebeef4 88%, #dce2ec 100%);
+      border: 1px solid rgba(15, 20, 32, 0.22);
+      border-left: 3px solid var(--prts-ink);
+      box-shadow: 2px 3px 8px rgba(15, 20, 32, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .biobank-cryo-label::after {
+      content: "";
+      position: absolute;
+      top: 0; right: 0; bottom: 0; width: 14px;
+      background: linear-gradient(90deg, rgba(15, 20, 32, 0.06), rgba(255, 255, 255, 0.7));
+      border-left: 1px dashed rgba(15, 20, 32, 0.2);
+    }
+    .cryo-label-spec { font-family: var(--font-mono); font-size: 7.5px; letter-spacing: 0.14em; color: var(--prts-dim); }
+    .cryo-label-hand { font-family: var(--font-scrawl); font-size: 18px; line-height: 1.1; color: #161b2a; }
+    .cryo-label-hand del { opacity: 0.5; margin-right: 4px; }
+
+    /* Real JCA + BagIt / PREMIS Rosetta Block */
+    .rosetta-block {
+      padding: 12px 4px 6px;
+      background: transparent;
+      border: none;
+      border-top: 1px solid rgba(15, 20, 32, 0.09);
+      font-family: var(--font-mono);
+      font-weight: 300;
+      font-size: 9px;
+      line-height: 1.7;
+      color: var(--prts-dim);
+      word-break: break-all;
+      font-variant-numeric: tabular-nums;
+    }
+    .rosetta-block strong { color: var(--prts-ink); font-weight: 400; letter-spacing: 0.08em; }
+    .rosetta-kw { color: var(--uv-ink); font-weight: 400; }
+    .rosetta-bin { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line-hud); font-size: 8px; letter-spacing: 0.08em; color: rgba(15, 20, 32, 0.36); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .rel-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .rel-link { padding: 5px 9px; border: 1px solid var(--line-hud); background: var(--pure-white); font-family: var(--font-mono); font-size: 9.5px; color: var(--prts-ink); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rel-link:hover { border-color: var(--uv-core); color: var(--uv-ink); }
+
+    /* Austere Cryogenic Seal Chamber (Zero Tacky Red Hazard Stripes) */
+    .sealed-chamber {
+      border: 1px solid rgba(143, 29, 44, 0.38);
+      border-top: 3px solid var(--dom-AP);
+      background: linear-gradient(180deg, rgba(246, 248, 252, 0.96) 0%, #ffffff 100%);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sealed-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(143, 29, 44, 0.22);
+      padding-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--dom-AP);
+    }
+    .seal-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .seal-input {
+      flex: 1;
+      min-width: 150px;
+      height: 34px;
+      padding: 0 4px;
+      border: none;
+      border-bottom: 1.5px solid var(--line-edge);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+    }
+    .seal-input:focus { border-bottom-color: var(--uv-core); }
+
+    /* =========================================================================
+       9. DRAWERS, MODALS, TELEMETRY STRIP & TOAST
+       ========================================================================= */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(246, 247, 252, 0.90);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 150ms linear, visibility 150ms;
+    }
+    .backdrop.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .search-drawer {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 170;
+      background: var(--sterile-surface);
+      border-top: 2px solid var(--prts-ink);
+      box-shadow: 0 -18px 44px rgba(11, 14, 20, 0.24);
+      padding: 16px 16px max(18px, env(safe-area-inset-bottom, 18px));
+      max-height: 82dvh;
+      overflow-y: auto;
+      transform: translateY(100%);
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 180ms;
+    }
+    .search-drawer.is-open { transform: translateY(0); visibility: visible; pointer-events: auto; }
+
+    .drawer-inner { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .drawer-label { font-family: var(--font-mono); font-size: 9px; font-weight: 600; color: var(--prts-dim); letter-spacing: 0.14em; margin-bottom: 6px; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+    .slit-row { display: flex; align-items: center; gap: 8px; border-bottom: 1.5px solid var(--prts-ink); padding-bottom: 4px; }
+    .slit-row:focus-within { border-bottom-color: var(--uv-core); }
+    .slit-input { flex: 1; height: 36px; border: none; outline: none; font-size: 14px; }
+    .slit-clear { width: 32px; height: 32px; border: none; color: var(--prts-dim); font-size: 16px; cursor: pointer; }
+
+    .dom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+    .dom-choice { padding: 7px 8px; border: 1px solid var(--line-hud); border-bottom-width: 3px; background: var(--pure-white); display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; }
+    .dom-choice__en { font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--prts-ink); }
+    .dom-choice__gr { font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.06em; color: var(--prts-dim); }
+
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-toggle { padding: 4px 8px; border: 1px solid var(--line-hud); background: var(--pure-white); font-family: var(--font-mono); font-size: 9.5px; color: var(--prts-sub); cursor: pointer; }
+    .tag-toggle.is-active { border-color: var(--uv-core); background: rgba(108, 76, 245, 0.1); color: var(--uv-ink); font-weight: 600; }
+
+    .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line-hud); }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-btn { height: 30px; padding: 0 9px; border: 1px solid var(--line-hud); background: var(--pure-white); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.06em; color: var(--prts-sub); cursor: pointer; white-space: nowrap; }
+    .chip-btn.is-active { border-color: var(--uv-core); background: rgba(108, 76, 245, 0.1); color: var(--uv-ink); font-weight: 600; }
+
+    .prts-btn { height: 32px; padding: 0 12px; border: 1px solid rgba(15, 23, 42, 0.14); border-radius: 1px; background: rgba(255, 255, 255, 0.86); font-family: var(--font-mono); font-size: 10.5px; font-weight: 400; letter-spacing: 0.16em; color: var(--prts-ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; transition: border-color 120ms linear, background-color 120ms linear, color 120ms linear; }
+    .prts-btn:hover { border-color: var(--uv-core); color: var(--uv-ink); background: #ffffff; }
+    .prts-btn--dark { background: #1b2230; color: #ffffff; border-color: #1b2230; font-weight: 400; }
+    .prts-btn--dark:hover { background: #263044; color: #ffffff; border-color: #263044; }
+
+    .sheet-backdrop { position: fixed; inset: 0; z-index: 350; background: rgba(246, 247, 252, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 140ms linear, visibility 140ms; }
+    .sheet-backdrop.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+    .bottom-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 360; background: var(--sterile-surface); border-top: 2px solid var(--prts-ink); box-shadow: 0 -14px 36px rgba(11, 14, 20, 0.2); padding: 16px 16px max(16px, env(safe-area-inset-bottom, 16px)); transform: translateY(100%); visibility: hidden; transition: transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 170ms; }
+    .bottom-sheet.is-open { transform: translateY(0); visibility: visible; }
+    .sheet-inner { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line-hud); padding-bottom: 6px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; }
+
+    .modal-overlay { position: fixed; inset: 0; z-index: 400; background: rgba(246, 247, 252, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 16px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 150ms linear, visibility 150ms; }
+    .modal-overlay.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+    .modal-panel { width: min(520px, 100%); max-height: 86dvh; overflow-y: auto; background: rgba(255, 255, 255, 0.96); border: 1px solid rgba(15, 23, 42, 0.14); border-radius: 2px; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .prts-modal-banner { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(15, 23, 42, 0.14); padding-bottom: 10px; }
+    .stat-box { padding: 10px 12px; background: rgba(247, 249, 253, 0.82); border: 1px solid rgba(15, 23, 42, 0.12); font-family: var(--font-mono); font-weight: 300; font-size: 10px; line-height: 1.75; letter-spacing: 0.12em; color: var(--prts-sub); font-variant-numeric: tabular-nums; }
+    .sector-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sec-btn { height: 28px; padding: 0 10px; border: 1px solid rgba(15, 23, 42, 0.14); background: rgba(255, 255, 255, 0.85); font-family: var(--font-mono); font-size: 10px; font-weight: 400; letter-spacing: 0.14em; color: var(--prts-ink); cursor: pointer; }
+    .sec-btn.is-active { background: #1b2230; color: #ffffff; border-color: #1b2230; font-weight: 400; }
+    .ingest-ta { width: 100%; min-height: 120px; border: 1px solid var(--line-edge); padding: 10px; font-family: var(--font-mono); font-size: 10.5px; background: var(--pure-white); outline: none; resize: vertical; }
+    .lightbox-img { max-width: 92vw; max-height: 86dvh; border: 2px solid var(--prts-ink); box-shadow: 0 20px 48px rgba(11, 14, 20, 0.4); background: #141926; cursor: zoom-out; }
+
+    .empty-state { display: none; position: absolute; inset: 0; z-index: 25; background: rgba(191, 199, 209, 0.88); align-items: center; justify-content: center; padding: 20px; }
+    .empty-state.is-visible { display: flex; }
+    .empty-box { max-width: 360px; width: 100%; padding: 24px; background: var(--pure-white); border: 1px solid var(--line-edge); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+    .hud-bottom {
+      flex-shrink: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 12px max(6px, env(safe-area-inset-bottom, 6px)) 12px;
+      background: rgba(213, 218, 222, 0.94);
+      border-top: 1px solid var(--line-hud);
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      letter-spacing: 0.08em;
+      color: var(--prts-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      z-index: 90;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-coords { color: var(--prts-ink); font-weight: 600; flex-shrink: 0; }
+    .hud-comment { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+    .hud-comment.is-diary { color: var(--prts-dim); font-style: italic; }
+
+    .salvage-scan { position: fixed; inset: 0; z-index: 650; pointer-events: none; display: flex; align-items: center; justify-content: center; background: rgba(15, 20, 32, 0.24); opacity: 0; visibility: hidden; transition: opacity 110ms linear, visibility 110ms; }
+    .salvage-scan.is-active { opacity: 1; visibility: visible; }
+    .salvage-strip { width: 100%; padding: 10px 16px; background: var(--pure-white); border-top: 1.5px solid var(--uv-core); border-bottom: 1.5px solid var(--uv-core); text-align: center; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--uv-ink); letter-spacing: 0.16em; box-shadow: 0 0 28px var(--uv-crevice); }
+
+    .toast-box { position: fixed; top: calc(var(--hud-h) + env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%) translateY(-6px); z-index: 680; padding: 7px 14px; background: var(--prts-ink); color: #ffffff; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; opacity: 0; pointer-events: none; transition: opacity 140ms linear, transform 140ms linear; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+    .toast-box.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 640px) {
+      .hide-sm { display: none !important; }
+      .rack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 10px 132px 10px; }
+      .cassette { min-height: 224px; }
+      .cassette-title { font-size: 14px; }
+      .ak-block { min-height: 48px; padding: 6px 8px; }
+      .ak-jp { font-size: 14px; }
+      .ak-en { font-size: 7.5px; letter-spacing: 0.06em; }
+    }
