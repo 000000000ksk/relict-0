@@ -306,6 +306,13 @@
         <div class="btn-group">
           <button id="btnRepoPush" class="prts-btn prts-btn--dark" type="button">Repo へ同期送信</button>
           <button id="btnRepoPull" class="prts-btn" type="button">Repo から同期取得</button>
+          <button id="btnRepoQr" class="prts-btn" type="button">スマホ連携QR</button>
+        </div>
+        <div id="repoSyncStatus" style="font-family:var(--font-mono);font-size:9px;color:var(--prts-dim);letter-spacing:0.05em;word-break:break-word;"></div>
+        <div id="pairQrBox" style="display:none;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid var(--line-hud);background:#ffffff;">
+          <canvas id="pairQrCanvas" width="220" height="220" style="width:220px;height:220px;image-rendering:pixelated;border:1px solid rgba(15,23,42,0.12);"></canvas>
+          <div style="font-family:var(--font-mono);font-size:9px;color:var(--prts-dim);text-align:center;line-height:1.5;">スマホのカメラで読み取ると Token・Repo が自動登録され同期取得します（端末内ローカル生成・外部送信なし）</div>
+          <button id="btnClosePairQr" class="prts-btn" type="button">QR を閉じる</button>
         </div>
       </div>
 

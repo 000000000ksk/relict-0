@@ -389,7 +389,7 @@
       inp.value = "";
     });
 
-    // Private GitHub Repository Sync (Incremental Original Media + Vault JSON)
+    // Private GitHub Repository Sync (Incremental Original Media + Vault JSON + Local QR Pairing)
     function toBase64Utf8(str) {
       const bytes = new TextEncoder().encode(str);
       let bin = "";
@@ -397,37 +397,67 @@
       return btoa(bin);
     }
     function fromBase64Utf8(b64) {
-      const bin = atob(b64.replace(/\s/g, ""));
+      const bin = atob(String(b64 || "").replace(/\s/g, ""));
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return new TextDecoder().decode(bytes);
     }
+    function normalizeRepoSlug(raw) {
+      let s = String(raw || "").trim();
+      s = s.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
+      return s;
+    }
+    function setRepoStatus(msg, isErr = false) {
+      const el = $("repoSyncStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isErr ? "#b42336" : "var(--prts-dim)";
+    }
+    async function ghJsonError(res) {
+      let detail = "";
+      try { const j = await res.json(); detail = j?.message || ""; } catch (_) {}
+      if (res.status === 401) return `ERR 401 (${detail || "Bad credentials"}) — Token が無効または期限切れです`;
+      if (res.status === 403) return `ERR 403 (${detail || "Forbidden"}) — Token に repo / Contents 読み書き権限がありません`;
+      if (res.status === 404) return `ERR 404 (${detail || "Not Found"}) — リポジトリ名(owner/repo)または権限を確認してください`;
+      if (res.status === 409) return `ERR 409 (${detail || "Conflict"}) — リポジトリが空の場合はGitHub側でREADMEを追加して初期化してください`;
+      if (res.status === 422) return `ERR 422 (${detail || "Unprocessable"}) — ブランチまたはSHA競合`;
+      return `ERR ${res.status}${detail ? ` (${detail})` : ""}`;
+    }
     async function ghPutFile(repo, token, path, contentBase64, msg) {
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
       let sha = undefined;
-      const head = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
-        headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
-      });
+      const head = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, { headers });
       if (head.ok) { const j = await head.json(); sha = j.sha; }
+      else if (head.status !== 404) { throw new Error(await ghJsonError(head)); }
       const put = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
         method: "PUT",
-        headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({ message: msg, content: contentBase64, ...(sha ? { sha } : {}) })
       });
-      if (!put.ok) throw new Error(`PUT ${path} ${put.status}`);
+      if (!put.ok) throw new Error(await ghJsonError(put));
     }
 
-    $("btnRepoPush")?.addEventListener("click", async () => {
-      const token = ($("repoToken")?.value || "").trim(), repo = ($("repoSlug")?.value || "").trim();
-      if (!token || !repo || !repo.includes("/")) { showToast("Token と owner/repo を入力してください"); return; }
+    async function pushToPrivateRepo(token, rawRepo) {
+      const repo = normalizeRepoSlug(rawRepo);
+      if (!token || !repo || !repo.includes("/")) {
+        setRepoStatus("Token と owner/repo（例: 000000000ksk/0369tomo）を入力してください", true);
+        showToast("Token と owner/repo を入力してください");
+        return;
+      }
+      if ($("repoSlug")) $("repoSlug").value = repo;
       try { localStorage.setItem("relict_repo_cfg_v1", JSON.stringify({ token, repo })); } catch (_) {}
       try {
+        setRepoStatus("SYNCING // Private Repo へ送信中...");
         showToast("Private Repo へ同期送信中...");
+        const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+        // Verify repo access first for clear diagnostics
+        const check = await fetch(`https://api.github.com/repos/${repo}`, { headers });
+        if (!check.ok) throw new Error(await ghJsonError(check));
+
         const specimens = Array.from(state.vaultMap.values());
         let uploaded = 0;
         const existingMedia = new Set();
-        const listRes = await fetch(`https://api.github.com/repos/${repo}/contents/media`, {
-          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
-        });
+        const listRes = await fetch(`https://api.github.com/repos/${repo}/contents/media`, { headers });
         if (listRes.ok) {
           const arr = await listRes.json();
           if (Array.isArray(arr)) arr.forEach(f => existingMedia.add(f.name));
@@ -438,29 +468,47 @@
             if (existingMedia.has(fname)) continue;
             const du = await storage.loadMediaDataUrl(m.id);
             if (!du) continue;
+            setRepoStatus(`UPLOADING MEDIA // ${m.id}...`);
             await ghPutFile(repo, token, `media/${fname}`, toBase64Utf8(du), `sync media ${m.id}`);
             uploaded++;
           }
         }
         await ghPutFile(repo, token, "relict-vault.json", toBase64Utf8(JSON.stringify(specimens, null, 2)), "sync relict-vault.json");
+        const okMsg = `SYNC OK // 標本${specimens.length}件・新規原画${uploaded}枚を送信しました`;
+        setRepoStatus(okMsg, false);
         showToast(`Repo 同期完了（標本${specimens.length}件・新規原画${uploaded}枚）`);
-      } catch (_) {
-        showToast("Repo送信エラー（Token権限 repo / リポジトリ名を確認）");
+      } catch (err) {
+        const msg = err?.message || "通信エラー（オフラインまたは権限を確認）";
+        setRepoStatus(msg, true);
+        showToast(msg);
       }
-    });
+    }
 
-    $("btnRepoPull")?.addEventListener("click", async () => {
-      const token = ($("repoToken")?.value || "").trim(), repo = ($("repoSlug")?.value || "").trim();
-      if (!token || !repo || !repo.includes("/")) { showToast("Token と owner/repo を入力してください"); return; }
+    async function pullFromPrivateRepo(token, rawRepo, closeOnDone = true) {
+      const repo = normalizeRepoSlug(rawRepo);
+      if (!token || !repo || !repo.includes("/")) {
+        setRepoStatus("Token と owner/repo（例: 000000000ksk/0369tomo）を入力してください", true);
+        showToast("Token と owner/repo を入力してください");
+        return;
+      }
+      if ($("repoSlug")) $("repoSlug").value = repo;
       try { localStorage.setItem("relict_repo_cfg_v1", JSON.stringify({ token, repo })); } catch (_) {}
       try {
+        setRepoStatus("SYNCING // Private Repo から取得中...");
         showToast("Private Repo から同期取得中...");
-        const res = await fetch(`https://api.github.com/repos/${repo}/contents/relict-vault.json`, {
-          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
-        });
-        if (!res.ok) throw new Error();
+        const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+        const res = await fetch(`https://api.github.com/repos/${repo}/contents/relict-vault.json`, { headers });
+        if (!res.ok) throw new Error(await ghJsonError(res));
         const meta = await res.json();
-        const arr = JSON.parse(fromBase64Utf8(meta.content || ""));
+        let jsonText = "";
+        if (meta.content) jsonText = fromBase64Utf8(meta.content);
+        else if (meta.sha) {
+          const blobRes = await fetch(`https://api.github.com/repos/${repo}/git/blobs/${meta.sha}`, { headers });
+          if (!blobRes.ok) throw new Error(await ghJsonError(blobRes));
+          const bMeta = await blobRes.json();
+          jsonText = fromBase64Utf8(bMeta.content || "");
+        }
+        const arr = JSON.parse(jsonText);
         state.vaultMap.clear();
         const secSet = new Set(["SEC-01"]);
         let downloaded = 0;
@@ -472,21 +520,23 @@
           for (const m of (it.media || [])) {
             const exists = await storage.loadMedia(m.id);
             if (exists) continue;
-            const mRes = await fetch(`https://api.github.com/repos/${repo}/contents/media/${m.id}.txt`, {
-              headers: { Authorization: `token ${token}`, Accept: "application/vnd.github+json" }
-            });
+            const mRes = await fetch(`https://api.github.com/repos/${repo}/contents/media/${m.id}.txt`, { headers });
             if (!mRes.ok) continue;
             const mMeta = await mRes.json();
             let dataUrl = "";
             if (mMeta.content) dataUrl = fromBase64Utf8(mMeta.content);
-            else if (mMeta.download_url) {
-              const rawRes = await fetch(mMeta.download_url, { headers: { Authorization: `token ${token}` } });
-              if (rawRes.ok) dataUrl = await rawRes.text();
+            else if (mMeta.sha) {
+              // Use Git Blobs API for files > 1MB (avoids raw.githubusercontent.com CORS block)
+              const bRes = await fetch(`https://api.github.com/repos/${repo}/git/blobs/${mMeta.sha}`, { headers });
+              if (bRes.ok) {
+                const bMeta = await bRes.json();
+                dataUrl = fromBase64Utf8(bMeta.content || "");
+              }
             }
             if (dataUrl) {
               try {
-                const bRes = await fetch(dataUrl);
-                await storage.saveMedia(m.id, await bRes.blob());
+                const fRes = await fetch(dataUrl);
+                await storage.saveMedia(m.id, await fRes.blob());
               } catch (_) {
                 await storage.saveMedia(m.id, dataUrl);
               }
@@ -497,11 +547,183 @@
         state.sectors = Array.from(secSet).sort();
         await recalculateChain();
         renderAll();
-        closePrtsModal();
+        const okMsg = `SYNC OK // 標本${arr.length}件・新規原画${downloaded}枚を取得しました`;
+        setRepoStatus(okMsg, false);
+        if (closeOnDone) closePrtsModal();
         showToast(`Repo 同期完了（標本${arr.length}件・新規原画${downloaded}枚取得）`);
-      } catch (_) {
-        showToast("Repo取得エラー（Token / owner/repo を確認）");
+      } catch (err) {
+        const msg = err?.message || "通信エラー（Token / owner/repo を確認）";
+        setRepoStatus(msg, true);
+        showToast(msg);
       }
+    }
+
+    // Compact pure-JS local QR Code Encoder (Byte mode, EC Level L, Ver 1..12)
+    function makeQrMatrix(text) {
+      const bytes = Array.from(new TextEncoder().encode(text));
+      const VINFO = [
+        null,
+        [1, 26, 7, 1, []], [2, 44, 10, 1, [6, 18]], [3, 70, 15, 1, [6, 22]],
+        [4, 100, 20, 1, [6, 26]], [5, 134, 26, 1, [6, 30]], [6, 172, 18, 2, [6, 34]],
+        [7, 196, 20, 2, [6, 22, 38]], [8, 242, 24, 2, [6, 24, 42]], [9, 292, 30, 2, [6, 26, 46]],
+        [10, 346, 18, 4, [6, 28, 50]], [11, 404, 20, 4, [6, 30, 54]], [12, 466, 24, 4, [6, 32, 58]]
+      ];
+      let info = null;
+      for (let v = 1; v <= 12; v++) {
+        const [, total, ec, nb] = VINFO[v];
+        const dataCap = total - ec * nb;
+        const lenBits = v < 10 ? 8 : 16;
+        if (Math.ceil((4 + lenBits + bytes.length * 8) / 8) <= dataCap) { info = VINFO[v]; break; }
+      }
+      if (!info) throw new Error("QR_TOO_LONG");
+      const [ver, totalCW, ecPerBlock, numBlocks, align] = info;
+      const size = ver * 4 + 17;
+      const dataCW = totalCW - ecPerBlock * numBlocks;
+
+      const bits = [];
+      const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+      pushBits(4, 4); pushBits(bytes.length, ver < 10 ? 8 : 16);
+      for (const b of bytes) pushBits(b, 8);
+      const maxBits = dataCW * 8;
+      for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+      while (bits.length % 8) bits.push(0);
+      const data = [];
+      for (let i = 0; i < bits.length; i += 8) { let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; data.push(v); }
+      let padT = 0; while (data.length < dataCW) { data.push(padT ? 0x11 : 0xec); padT ^= 1; }
+
+      const gfExp = new Uint8Array(512), gfLog = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) { gfExp[i] = x; gfLog[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+      for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+      const gfMul = (a, b) => (a && b) ? gfExp[gfLog[a] + gfLog[b]] : 0;
+      let gen = [1];
+      for (let i = 0; i < ecPerBlock; i++) {
+        const next = new Array(gen.length + 1).fill(0), root = gfExp[i];
+        for (let j = 0; j < gen.length; j++) { next[j] ^= gen[j]; next[j + 1] ^= gfMul(gen[j], root); }
+        gen = next;
+      }
+      const rsEncode = block => {
+        const rem = new Array(ecPerBlock).fill(0);
+        for (const b of block) {
+          const factor = b ^ rem.shift(); rem.push(0);
+          for (let i = 0; i < ecPerBlock; i++) rem[i] ^= gfMul(gen[i + 1], factor);
+        }
+        return rem;
+      };
+
+      const shortCount = numBlocks - (dataCW % numBlocks), shortLen = Math.floor(dataCW / numBlocks);
+      const blocks = [], ecs = []; let pos = 0;
+      for (let b = 0; b < numBlocks; b++) {
+        const len = shortLen + (b >= shortCount ? 1 : 0);
+        const blk = data.slice(pos, pos + len); pos += len;
+        blocks.push(blk); ecs.push(rsEncode(blk));
+      }
+      const codewords = [], maxLen = shortLen + (shortCount < numBlocks ? 1 : 0);
+      for (let i = 0; i < maxLen; i++) for (const blk of blocks) if (i < blk.length) codewords.push(blk[i]);
+      for (let i = 0; i < ecPerBlock; i++) for (const ec of ecs) codewords.push(ec[i]);
+
+      const mat = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+      const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+      const setMod = (r, c, v, fn = 1) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = v ? 1 : 0; if (fn) isFunc[r][c] = 1; } };
+      const drawFinder = (r0, c0) => {
+        for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+          const r = r0 + dr, c = c0 + dc;
+          if (r < 0 || r >= size || c < 0 || c >= size) continue;
+          const on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setMod(r, c, on ? 1 : 0, 1);
+        }
+      };
+      drawFinder(0, 0); drawFinder(0, size - 7); drawFinder(size - 7, 0);
+      for (let i = 8; i < size - 8; i++) { setMod(6, i, (i % 2 === 0) ? 1 : 0, 1); setMod(i, 6, (i % 2 === 0) ? 1 : 0, 1); }
+      setMod(size - 8, 8, 1, 1);
+      for (const r of align) for (const c of align) {
+        if ((r <= 8 && c <= 8) || (r <= 8 && c >= size - 9) || (r >= size - 9 && c <= 8)) continue;
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setMod(r + dr, c + dc, (Math.max(Math.abs(dr), Math.abs(dc)) !== 1) ? 1 : 0, 1);
+      }
+      for (let i = 0; i <= 8; i++) {
+        if (i !== 6) { isFunc[8][i] = 1; isFunc[i][8] = 1; }
+        if (i < 8) { isFunc[8][size - 1 - i] = 1; isFunc[size - 1 - i][8] = 1; }
+      }
+      if (ver >= 7) {
+        let d = ver << 12;
+        for (let i = 17; i >= 12; i--) if ((d >>> i) & 1) d ^= 0x1f25 << (i - 12);
+        const vbits = (ver << 12) | d;
+        for (let i = 0; i < 18; i++) {
+          const bit = (vbits >>> i) & 1, a = size - 11 + (i % 3), b = Math.floor(i / 3);
+          setMod(a, b, bit, 1); setMod(b, a, bit, 1);
+        }
+      }
+      const bitStream = [];
+      for (const cw of codewords) for (let i = 7; i >= 0; i--) bitStream.push((cw >>> i) & 1);
+      let bi = 0, up = true;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let k = 0; k < size; k++) {
+          const r = up ? (size - 1 - k) : k;
+          for (let j = 0; j < 2; j++) {
+            const c = right - j;
+            if (!isFunc[r][c]) {
+              const bit = bi < bitStream.length ? bitStream[bi++] : 0;
+              mat[r][c] = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
+            }
+          }
+        }
+        up = !up;
+      }
+      const fmt = 0x77c4;
+      for (let i = 0; i < 6; i++) setMod(8, i, (fmt >>> (14 - i)) & 1, 1);
+      setMod(8, 7, (fmt >>> 8) & 1, 1); setMod(8, 8, (fmt >>> 7) & 1, 1); setMod(7, 8, (fmt >>> 6) & 1, 1);
+      for (let i = 0; i < 6; i++) setMod(5 - i, 8, (fmt >>> (5 - i)) & 1, 1);
+      for (let i = 0; i < 8; i++) setMod(8, size - 1 - i, (fmt >>> i) & 1, 1);
+      for (let i = 0; i < 7; i++) setMod(size - 1 - i, 8, (fmt >>> (14 - i)) & 1, 1);
+      return mat;
+    }
+
+    function drawQrToCanvas(canvas, text) {
+      const mat = makeQrMatrix(text);
+      const n = mat.length, quiet = 4, total = n + quiet * 2;
+      const scale = Math.max(3, Math.floor(240 / total));
+      const px = total * scale;
+      canvas.width = px; canvas.height = px;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, px, px);
+      ctx.fillStyle = "#111622";
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (mat[r][c]) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+    }
+
+    $("btnRepoPush")?.addEventListener("click", () => {
+      pushToPrivateRepo(($("repoToken")?.value || "").trim(), ($("repoSlug")?.value || "").trim());
+    });
+    $("btnRepoPull")?.addEventListener("click", () => {
+      pullFromPrivateRepo(($("repoToken")?.value || "").trim(), ($("repoSlug")?.value || "").trim(), true);
+    });
+    $("btnRepoQr")?.addEventListener("click", () => {
+      const token = ($("repoToken")?.value || "").trim();
+      const repo = normalizeRepoSlug(($("repoSlug")?.value || "").trim());
+      if (!token || !repo || !repo.includes("/")) {
+        setRepoStatus("先に Token と owner/repo を入力してください", true);
+        showToast("先に Token と owner/repo を入力してください");
+        return;
+      }
+      try { localStorage.setItem("relict_repo_cfg_v1", JSON.stringify({ token, repo })); } catch (_) {}
+      const payload = toBase64Utf8(JSON.stringify({ r: repo, t: token })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const pairUrl = `${location.origin}${location.pathname}#pair=${payload}`;
+      try {
+        drawQrToCanvas($("pairQrCanvas"), pairUrl);
+        const box = $("pairQrBox");
+        if (box) box.style.display = "flex";
+        setRepoStatus("QR READY // スマホカメラで読み取って連携できます", false);
+      } catch (_) {
+        setRepoStatus("QR生成エラー（Token文字列が長すぎます）", true);
+      }
+    });
+    $("btnClosePairQr")?.addEventListener("click", () => {
+      const box = $("pairQrBox"); if (box) box.style.display = "none";
     });
 
     dom.btnGistPush.addEventListener("click", async () => {
@@ -798,6 +1020,21 @@
       for (const item of state.vaultMap.values()) await storage.saveSpecimen(item);
 
       renderAll();
+
+      // Auto-pair from QR hash (#pair=...) and immediately wipe hash from URL history
+      if (location.hash && location.hash.startsWith("#pair=")) {
+        try {
+          const b64u = location.hash.slice(6).replace(/-/g, "+").replace(/_/g, "/");
+          const pad = b64u.length % 4 ? "=".repeat(4 - (b64u.length % 4)) : "";
+          const parsed = JSON.parse(fromBase64Utf8(b64u + pad));
+          try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+          if (parsed && parsed.r && parsed.t) {
+            try { localStorage.setItem("relict_repo_cfg_v1", JSON.stringify({ token: parsed.t, repo: parsed.r })); } catch (_) {}
+            showToast("QRペアリング完了 — Repoから自動同期します");
+            pullFromPrivateRepo(parsed.t, parsed.r, false);
+          }
+        } catch (_) {}
+      }
     })();
 
     // Register Offline PWA Service Worker (GitHub Pages Flat-Root)
